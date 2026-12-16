@@ -1,0 +1,88 @@
+{
+  "name": "push-requires-install-on-ios",
+  "design_section": "2.7",
+  "description": "On iPhone and iPad push needs the site installed on the home screen; in a normal Safari tab the permission is requires_install and subscribe is refused.",
+  "routes": [],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "default",
+      "request_permission_result": "granted",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    },
+    "environment": {
+      "os": {
+        "name": "iOS",
+        "version": "18.4"
+      },
+      "os_slug": "ios",
+      "browser": "safari",
+      "standalone": false
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "push.isSupported",
+      "args": [],
+      "label": "supported"
+    },
+    {
+      "call": "push.permission",
+      "args": [],
+      "label": "permission"
+    },
+    {
+      "call": "push.subscribe",
+      "args": [],
+      "gesture": true
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "returns": {
+      "supported": false,
+      "permission": "requires_install"
+    },
+    "errors": [
+      {
+        "code": "push_requires_install"
+      }
+    ],
+    "push_actions": [],
+    "requests": []
+  }
+}

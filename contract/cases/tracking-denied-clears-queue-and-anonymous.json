@@ -1,0 +1,111 @@
+{
+  "name": "tracking-denied-clears-queue-and-anonymous",
+  "design_section": "1.2",
+  "description": "denied deletes the queue and the anonymous id and later calls create nothing; granted starts again with a new anonymous id.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ]
+    },
+    {
+      "call": "tracking.set",
+      "args": [
+        "denied"
+      ]
+    },
+    {
+      "call": "inspect",
+      "args": [],
+      "label": "denied"
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 2
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "tracking.set",
+      "args": [
+        "granted"
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 3
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "returns": {
+      "denied": {
+        "tracking": "denied",
+        "anonymous_id": null,
+        "queue_items": 0
+      }
+    },
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 3
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

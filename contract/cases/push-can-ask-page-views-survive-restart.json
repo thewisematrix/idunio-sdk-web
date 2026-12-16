@@ -1,0 +1,158 @@
+{
+  "name": "push-can-ask-page-views-survive-restart",
+  "design_section": "2.7",
+  "description": "The page views canAsk counts are kept on the device across page loads, so a site whose every page is a full load reaches the default of 2; the seconds count from init in each load, and reset keeps the count, like the history of the prompt.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "default",
+      "request_permission_result": "granted",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "page",
+      "args": []
+    },
+    {
+      "advance_ms": 20000
+    },
+    {
+      "call": "push.canAsk",
+      "args": [],
+      "label": "one_view"
+    },
+    {
+      "event": "restart"
+    },
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "page",
+      "args": []
+    },
+    {
+      "call": "push.canAsk",
+      "args": [],
+      "label": "two_views_no_seconds"
+    },
+    {
+      "advance_ms": 20000
+    },
+    {
+      "call": "push.canAsk",
+      "args": [],
+      "label": "two_views"
+    },
+    {
+      "call": "reset",
+      "args": []
+    },
+    {
+      "call": "push.canAsk",
+      "args": [],
+      "label": "after_reset"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "returns": {
+      "one_view": false,
+      "two_views_no_seconds": false,
+      "two_views": true,
+      "after_reset": true
+    },
+    "requests": [
+      {
+        "at_ms": 5000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:05.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 25000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:20.000Z",
+              "sent_at": "2026-12-15T12:00:25.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

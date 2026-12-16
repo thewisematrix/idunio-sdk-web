@@ -1,0 +1,127 @@
+{
+  "name": "no-indexeddb-memory-queue",
+  "design_section": "2.3",
+  "description": "Without IndexedDB the queue lives in memory, the debug says so once, and a new load starts with a new anonymous id.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {
+    "environment": {
+      "indexeddb": false
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "event": "restart"
+    },
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 2
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "debug_log": [
+      "Idunio: IndexedDB is not available, so events are kept in memory only and are lost when the page closes.",
+      "Idunio: IndexedDB is not available, so events are kept in memory only and are lost when the page closes."
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon2 not same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 2
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

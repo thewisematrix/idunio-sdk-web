@@ -1,0 +1,59 @@
+{
+  "name": "robot-sends-nothing",
+  "design_section": "1.2",
+  "description": "With navigator.webdriver true the SDK creates no anonymous id, stores nothing and sends nothing, not even the settings request.",
+  "routes": [],
+  "setup": {
+    "environment": {
+      "webdriver": true
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": "ana@example.com"
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "inspect",
+      "args": [],
+      "label": "state"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "settings_fetches": 0,
+    "requests": [],
+    "debug_log": [
+      "Idunio: a robot was detected, so nothing is created or sent."
+    ],
+    "returns": {
+      "state": {
+        "anonymous_id": null,
+        "queue_items": 0
+      }
+    }
+  }
+}

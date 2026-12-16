@@ -1,0 +1,203 @@
+{
+  "name": "batch-limit-1mib-raw",
+  "design_section": "1.3",
+  "description": "A batch closes before the item that would pass 1 MiB of raw JSON; the limit counts the raw size, even when the body is compressed.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "repeat": 248,
+      "step": {
+        "call": "track",
+        "args": [
+          "Product Viewed",
+          {
+            "pad": {
+              "$pad": {
+                "char": "x",
+                "bytes": 4000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "$repeat": 228,
+              "item": {
+                "name": "Product Viewed",
+                "message_id": "<uuidv7>",
+                "timestamp": "2026-12-15T12:00:00.000Z",
+                "sent_at": "2026-12-15T12:00:00.000Z",
+                "identifiers": {
+                  "anonymous_id": "<uuidv7 as anon>"
+                },
+                "context": "<default-context>",
+                "properties": {
+                  "pad": {
+                    "$pad": {
+                      "char": "x",
+                      "bytes": 4000
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "raw_body_bytes": 1047216
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "$repeat": 20,
+              "item": {
+                "name": "Product Viewed",
+                "message_id": "<uuidv7>",
+                "timestamp": "2026-12-15T12:00:00.000Z",
+                "sent_at": "2026-12-15T12:00:00.000Z",
+                "identifiers": {
+                  "anonymous_id": "<same anon>"
+                },
+                "context": "<default-context>",
+                "properties": {
+                  "pad": {
+                    "$pad": {
+                      "char": "x",
+                      "bytes": 4000
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  },
+  "server_checks": [
+    {
+      "label": "exactly 1 MiB raw is accepted, raw",
+      "pad_to_raw_body_bytes": 1048576,
+      "items": 150,
+      "item": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "pad": ""
+        }
+      },
+      "encoding": "identity",
+      "status": 202
+    },
+    {
+      "label": "exactly 1 MiB raw is accepted, gzip",
+      "pad_to_raw_body_bytes": 1048576,
+      "items": 150,
+      "item": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "pad": ""
+        }
+      },
+      "encoding": "gzip",
+      "status": 202
+    },
+    {
+      "label": "one byte over 1 MiB raw is refused",
+      "pad_to_raw_body_bytes": 1048577,
+      "items": 150,
+      "item": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "pad": ""
+        }
+      },
+      "encoding": "identity",
+      "status": 413
+    },
+    {
+      "label": "one byte over 1 MiB raw is refused even when compressed",
+      "pad_to_raw_body_bytes": 1048577,
+      "items": 150,
+      "item": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "pad": ""
+        }
+      },
+      "encoding": "gzip",
+      "status": 413
+    }
+  ]
+}

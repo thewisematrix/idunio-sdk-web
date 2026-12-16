@@ -1,0 +1,140 @@
+{
+  "name": "identify-merges-anonymous",
+  "design_section": "1.5",
+  "description": "identify sends the anonymous id with the known ones; later items carry both and earlier items keep what they were created with.",
+  "routes": [
+    "/v1/sdk/identifications",
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": "ana@example.com"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 2
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/identifications",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "identifications": [
+            {
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>",
+                "email": "ana@example.com"
+              },
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            },
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>",
+                "email": "ana@example.com"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 2
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "server_checks": [
+    {
+      "label": "an event with the anonymous id and a known identifier is accepted",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<uuidv7>",
+          "email": "ana@example.com"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "n": 2
+        }
+      },
+      "valid": true
+    }
+  ]
+}

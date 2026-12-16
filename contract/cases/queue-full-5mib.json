@@ -1,0 +1,49 @@
+{
+  "name": "queue-full-5mib",
+  "design_section": "1.4",
+  "description": "At 5 MiB of queued JSON the oldest items are dropped until the queue fits.",
+  "routes": [],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "repeat": 1000,
+      "step": {
+        "call": "track",
+        "args": [
+          "Product Viewed",
+          {
+            "n": "{{i}}",
+            "pad": {
+              "$pad": {
+                "char": "x",
+                "bytes": 6000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "call": "inspect",
+      "args": [],
+      "label": "state"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [],
+    "queue": {
+      "bytes_at_most": 5242880,
+      "bytes_at_least": 5234688,
+      "dropped_events_at_least": 1
+    }
+  }
+}

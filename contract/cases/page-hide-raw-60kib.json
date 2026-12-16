@@ -1,0 +1,84 @@
+{
+  "name": "page-hide-raw-60kib",
+  "design_section": "2.5",
+  "description": "On page hide the last flush is raw, keepalive and at most 60 KiB, even above 1 KiB; the rest stays in the queue.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "repeat": 19,
+      "step": {
+        "call": "track",
+        "args": [
+          "Product Viewed",
+          {
+            "pad": {
+              "$pad": {
+                "char": "x",
+                "bytes": 4000
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "event": "page_hide"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": true,
+        "body": {
+          "events": [
+            {
+              "$repeat": 13,
+              "item": {
+                "name": "Product Viewed",
+                "message_id": "<uuidv7>",
+                "timestamp": "2026-12-15T12:00:00.000Z",
+                "sent_at": "2026-12-15T12:00:00.000Z",
+                "identifiers": {
+                  "anonymous_id": "<uuidv7 as anon>"
+                },
+                "context": "<default-context>",
+                "properties": {
+                  "pad": {
+                    "$pad": {
+                      "char": "x",
+                      "bytes": 4000
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "raw_body_bytes": 59721
+      }
+    ],
+    "queue": {
+      "items": 6
+    }
+  }
+}

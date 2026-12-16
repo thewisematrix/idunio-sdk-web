@@ -1,0 +1,35 @@
+{
+  "name": "page-views-manual-default",
+  "design_section": "2.12",
+  "description": "The default is manual: route changes create no event.",
+  "routes": [],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "browser": "pushState",
+      "url": "https://shop.example.com/products/b2",
+      "title": "Product B2"
+    },
+    {
+      "browser": "popstate",
+      "url": "https://shop.example.com/products/a1",
+      "title": "Product A1"
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": []
+  }
+}

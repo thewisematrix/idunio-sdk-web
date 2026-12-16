@@ -1,0 +1,110 @@
+{
+  "name": "context-fields",
+  "design_section": "1.8",
+  "description": "The context is filled from the environment: library, device, os, locale, time zone, page and screen; no personal data.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {
+    "environment": {
+      "os": {
+        "name": "Windows",
+        "version": "11"
+      },
+      "os_slug": "windows",
+      "locale": "en-US",
+      "time_zone": "Europe/Lisbon",
+      "page": {
+        "url": "https://shop.example.com/search?q=shoes",
+        "path": "/search",
+        "referrer": "https://www.example.org/",
+        "title": "Search"
+      },
+      "screen": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Search Performed",
+        {
+          "query": "shoes"
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Search Performed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": {
+                "library": {
+                  "name": "idunio-web",
+                  "version": "<library version>",
+                  "dropped_events": 0
+                },
+                "device": {
+                  "type": "browser"
+                },
+                "os": {
+                  "name": "Windows",
+                  "version": "11"
+                },
+                "locale": "en-US",
+                "time_zone": "Europe/Lisbon",
+                "page": {
+                  "url": "https://shop.example.com/search?q=shoes",
+                  "path": "/search",
+                  "referrer": "https://www.example.org/",
+                  "title": "Search"
+                },
+                "screen": {
+                  "width": 1920,
+                  "height": 1080
+                }
+              },
+              "properties": {
+                "query": "shoes"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

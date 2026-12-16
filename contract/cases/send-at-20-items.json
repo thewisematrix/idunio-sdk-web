@@ -1,0 +1,98 @@
+{
+  "name": "send-at-20-items",
+  "design_section": "1.3",
+  "description": "The 20th queued item schedules a send that runs when the clock moves; 19 items wait for the timer.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "repeat": 19,
+      "step": {
+        "call": "track",
+        "args": [
+          "Product Viewed",
+          {
+            "n": "{{i}}"
+          }
+        ]
+      }
+    },
+    {
+      "advance_ms": 4999
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 19
+        }
+      ]
+    },
+    {
+      "advance_ms": 0
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 4999,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "$repeat": 19,
+              "item": {
+                "name": "Product Viewed",
+                "message_id": "<uuidv7>",
+                "timestamp": "2026-12-15T12:00:00.000Z",
+                "sent_at": "2026-12-15T12:00:04.999Z",
+                "identifiers": {
+                  "anonymous_id": "<uuidv7 as anon>"
+                },
+                "context": "<default-context>",
+                "properties": {
+                  "n": "{{i}}"
+                }
+              }
+            },
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:04.999Z",
+              "sent_at": "2026-12-15T12:00:04.999Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 19
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

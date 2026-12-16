@@ -1,0 +1,80 @@
+{
+  "name": "invalid-key-without-debug-is-silent",
+  "design_section": "1.1",
+  "description": "Without debug the error event is emitted and nothing is logged.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {
+    "POST /v1/batch": [
+      {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "INVALID_API_KEY",
+            "request_id": "req_fail"
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ],
+    "errors": [
+      {
+        "code": "invalid_key"
+      }
+    ],
+    "debug_log": [],
+    "queue": {
+      "items": 1
+    }
+  }
+}

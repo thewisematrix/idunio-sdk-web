@@ -1,0 +1,64 @@
+{
+  "name": "push-subscribe-needs-a-click",
+  "design_section": "2.7",
+  "description": "subscribe outside a user gesture is refused with an error; the browser is not asked and nothing is sent.",
+  "routes": [],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "default",
+      "request_permission_result": "granted",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "push.subscribe",
+      "args": []
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "errors": [
+      {
+        "code": "push_requires_gesture"
+      }
+    ],
+    "push_actions": [],
+    "requests": []
+  }
+}

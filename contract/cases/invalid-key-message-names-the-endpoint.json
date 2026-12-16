@@ -1,0 +1,84 @@
+{
+  "name": "invalid-key-message-names-the-endpoint",
+  "design_section": "1.1",
+  "description": "The debug message names the endpoint in use, so a staging key sent to production, or the other way, is easy to see.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true,
+          "endpoint": "https://ingest.staging.idunio.com"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {
+    "POST /v1/batch": [
+      {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "INVALID_API_KEY",
+            "request_id": "req_fail"
+          }
+        }
+      }
+    ]
+  },
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.staging.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ],
+    "errors": [
+      {
+        "code": "invalid_key"
+      }
+    ],
+    "debug_log": [
+      "Idunio: the key was not accepted by https://ingest.staging.idunio.com (INVALID_API_KEY). A key works in one environment only: check that this key was created in the environment of this endpoint, or pass the matching endpoint to init."
+    ],
+    "queue": {
+      "items": 1
+    }
+  }
+}

@@ -1,0 +1,256 @@
+{
+  "name": "service-worker-focus-counts-only-post",
+  "design_section": "2.6",
+  "description": "When the click focuses a tab that is already open only the POST counts the click and nothing is opened; when no tab matches, a window is opened with idu_click.",
+  "routes": [
+    "/v1/sdk/message-interactions"
+  ],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "granted",
+      "request_permission_result": "granted",
+      "subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null,
+        "application_server_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    },
+    "service_worker": {
+      "scope": "https://shop.example.com/"
+    },
+    "storage": {
+      "push": {
+        "subscription_id": "0193f3a2-0000-7000-8000-0000000000a1",
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "registered_permission": "granted"
+      }
+    },
+    "windows": [
+      "https://shop.example.com/orders/123"
+    ]
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "sw": "push",
+      "payload": {
+        "web_push": 8030,
+        "notification": {
+          "title": "Order",
+          "body": "Track it in real time.",
+          "lang": "en",
+          "dir": "auto",
+          "navigate": "https://shop.example.com/orders/123",
+          "tag": "0193f3a2-0000-7000-8000-000000000001",
+          "silent": false,
+          "requireInteraction": false,
+          "actions": [],
+          "data": {
+            "idunio": {
+              "send_id": "0193f3a2-0000-7000-8000-000000000001",
+              "token": "tok_1",
+              "tokens": {},
+              "targets": {
+                "body": "https://shop.example.com/orders/123"
+              },
+              "click_behavior": {
+                "match": "exact",
+                "action": "navigate_or_focus"
+              }
+            },
+            "custom": {}
+          }
+        },
+        "mutable": true
+      }
+    },
+    {
+      "sw": "notificationclick",
+      "tag": "0193f3a2-0000-7000-8000-000000000001",
+      "action": ""
+    },
+    {
+      "sw": "push",
+      "payload": {
+        "web_push": 8030,
+        "notification": {
+          "title": "Other order",
+          "body": "Track it in real time.",
+          "lang": "en",
+          "dir": "auto",
+          "navigate": "https://shop.example.com/orders/999",
+          "tag": "0193f3a2-0000-7000-8000-000000000002",
+          "silent": false,
+          "requireInteraction": false,
+          "actions": [],
+          "data": {
+            "idunio": {
+              "send_id": "0193f3a2-0000-7000-8000-000000000002",
+              "token": "tok_2",
+              "tokens": {},
+              "targets": {
+                "body": "https://shop.example.com/orders/999"
+              },
+              "click_behavior": {
+                "match": "exact",
+                "action": "navigate_or_focus"
+              }
+            },
+            "custom": {}
+          }
+        },
+        "mutable": true
+      }
+    },
+    {
+      "sw": "notificationclick",
+      "tag": "0193f3a2-0000-7000-8000-000000000002",
+      "action": ""
+    }
+  ],
+  "server": {},
+  "expect": {
+    "notifications": [
+      {
+        "title": "Order",
+        "tag": "0193f3a2-0000-7000-8000-000000000001"
+      },
+      {
+        "title": "Other order",
+        "tag": "0193f3a2-0000-7000-8000-000000000002"
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/message-interactions",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "interactions": [
+            {
+              "token": "tok_1",
+              "status": "displayed",
+              "via": "service_worker",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/message-interactions",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "interactions": [
+            {
+              "token": "tok_1",
+              "status": "clicked",
+              "action_id": "body",
+              "via": "service_worker",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/message-interactions",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "interactions": [
+            {
+              "token": "tok_2",
+              "status": "displayed",
+              "via": "service_worker",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/message-interactions",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "interactions": [
+            {
+              "token": "tok_2",
+              "status": "clicked",
+              "action_id": "body",
+              "via": "service_worker",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      }
+    ],
+    "focused_windows": [
+      "https://shop.example.com/orders/123"
+    ],
+    "opened_windows": [
+      "https://shop.example.com/orders/999?idu_click=tok_2"
+    ]
+  }
+}

@@ -1,0 +1,547 @@
+{
+  "name": "event-limits-refused",
+  "design_section": "1.3",
+  "description": "Size, depth, number of keys and text length are checked before the queue with the same limits as the server.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "deep": {
+            "$nest": 8
+          }
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "deep": {
+            "$nest": 9
+          }
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "text": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "text": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8193
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "flat": {
+            "$keys": 600
+          }
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "t0": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t1": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t2": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t3": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t4": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t5": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t6": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "t0": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t1": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t2": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t3": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t4": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t5": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t6": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t7": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "errors": [
+      {
+        "code": "invalid_event",
+        "field": "properties",
+        "reason": "too_deep"
+      },
+      {
+        "code": "invalid_event",
+        "field": "properties",
+        "reason": "too_large"
+      },
+      {
+        "code": "invalid_event",
+        "field": "properties",
+        "reason": "too_many"
+      },
+      {
+        "code": "invalid_event",
+        "field": "properties",
+        "reason": "too_large"
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "deep": {
+                  "$nest": 8
+                }
+              }
+            },
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "text": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                }
+              }
+            },
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "t0": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                },
+                "t1": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                },
+                "t2": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                },
+                "t3": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                },
+                "t4": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                },
+                "t5": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                },
+                "t6": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 8192
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  },
+  "server_checks": [
+    {
+      "label": "depth 10 is valid",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "deep": {
+            "$nest": 8
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "depth 11 is kept aside",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "deep": {
+            "$nest": 9
+          }
+        }
+      },
+      "quarantined": "too_deep"
+    },
+    {
+      "label": "a text of 8192 bytes is valid",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "text": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "a text of 8193 bytes is kept aside",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "text": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8193
+            }
+          }
+        }
+      },
+      "quarantined": "too_large"
+    },
+    {
+      "label": "600 keys are kept aside",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "flat": {
+            "$keys": 600
+          }
+        }
+      },
+      "quarantined": "too_large"
+    },
+    {
+      "label": "an event under 64 KiB is valid",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "t0": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t1": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t2": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t3": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t4": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t5": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t6": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          }
+        }
+      },
+      "valid": true
+    },
+    {
+      "label": "an event over 64 KiB is kept aside",
+      "event": {
+        "name": "Product Viewed",
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "properties": {
+          "t0": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t1": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t2": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t3": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t4": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t5": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t6": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          },
+          "t7": {
+            "$pad": {
+              "char": "x",
+              "bytes": 8192
+            }
+          }
+        }
+      },
+      "quarantined": "too_large"
+    }
+  ]
+}

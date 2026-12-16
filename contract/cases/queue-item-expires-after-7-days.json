@@ -1,0 +1,197 @@
+{
+  "name": "queue-item-expires-after-7-days",
+  "design_section": "1.4",
+  "description": "An item older than 7 days is dropped when the queue is read and counted as dropped; one of exactly 7 days minus a millisecond is kept.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "advance_ms": 2
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 2
+        }
+      ]
+    },
+    {
+      "advance_ms": 604799999
+    },
+    {
+      "event": "restart"
+    },
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 3
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {
+    "POST /v1/batch": [
+      {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "INVALID_API_KEY",
+            "request_id": "req_fail"
+          }
+        }
+      },
+      {
+        "status": 202,
+        "body": {
+          "accepted": "<count>",
+          "request_id": "req_ok"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 604800001,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.002Z",
+              "sent_at": "2026-12-22T12:00:00.001Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 2
+              }
+            },
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-22T12:00:00.001Z",
+              "sent_at": "2026-12-22T12:00:00.001Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": {
+                "library": {
+                  "name": "idunio-web",
+                  "version": "<library version>",
+                  "dropped_events": 1
+                },
+                "device": {
+                  "type": "browser"
+                },
+                "os": {
+                  "name": "macOS",
+                  "version": "15.5"
+                },
+                "locale": "pt-BR",
+                "time_zone": "America/Sao_Paulo",
+                "page": {
+                  "url": "https://shop.example.com/products/a1",
+                  "path": "/products/a1",
+                  "referrer": "",
+                  "title": "Product A1"
+                },
+                "screen": {
+                  "width": 1440,
+                  "height": 900
+                }
+              },
+              "properties": {
+                "n": 3
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "errors": [
+      {
+        "code": "invalid_key"
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

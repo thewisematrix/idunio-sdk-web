@@ -1,0 +1,44 @@
+{
+  "name": "import-has-no-side-effects",
+  "design_section": "19.2",
+  "description": "Importing and calling init outside a browser touches nothing and does nothing; with debug it says so.",
+  "routes": [],
+  "setup": {
+    "environment": {
+      "has_window": false
+    }
+  },
+  "steps": [
+    {
+      "event": "import"
+    },
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "settings_fetches": 0,
+    "requests": [],
+    "storage_touched": false,
+    "debug_log": [
+      "Idunio: init() was called outside a browser and did nothing."
+    ]
+  }
+}

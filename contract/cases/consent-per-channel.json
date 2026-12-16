@@ -1,0 +1,140 @@
+{
+  "name": "consent-per-channel",
+  "design_section": "1.2",
+  "description": "Consent is per channel: it goes to its own route, repeating the same status sends nothing, an unknown channel or status is refused, and tracking is not touched.",
+  "routes": [
+    "/v1/sdk/channel-consents"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "consent.set",
+      "args": [
+        "push_web",
+        "granted"
+      ]
+    },
+    {
+      "call": "consent.get",
+      "args": [
+        "push_web"
+      ],
+      "label": "push"
+    },
+    {
+      "call": "consent.get",
+      "args": [
+        "email"
+      ],
+      "label": "email_before"
+    },
+    {
+      "call": "consent.set",
+      "args": [
+        "push_web",
+        "granted"
+      ]
+    },
+    {
+      "call": "consent.set",
+      "args": [
+        "email",
+        "denied"
+      ]
+    },
+    {
+      "call": "consent.set",
+      "args": [
+        "fax",
+        "granted"
+      ]
+    },
+    {
+      "call": "consent.set",
+      "args": [
+        "sms",
+        "maybe"
+      ]
+    },
+    {
+      "call": "consent.get",
+      "args": [
+        "email"
+      ],
+      "label": "email_after"
+    },
+    {
+      "call": "tracking.get",
+      "args": [],
+      "label": "tracking"
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "errors": [
+      {
+        "code": "invalid_consent",
+        "field": "channel",
+        "reason": "invalid_value"
+      },
+      {
+        "code": "invalid_consent",
+        "field": "status",
+        "reason": "invalid_value"
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/channel-consents",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "consents": [
+            {
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "channel": "push_web",
+              "status": "granted",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            },
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "channel": "email",
+              "status": "denied",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      }
+    ],
+    "returns": {
+      "push": "granted",
+      "email_before": "unset",
+      "email_after": "denied",
+      "tracking": "granted"
+    }
+  }
+}

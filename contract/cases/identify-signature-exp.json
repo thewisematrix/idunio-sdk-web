@@ -1,0 +1,112 @@
+{
+  "name": "identify-signature-exp",
+  "design_section": "1.6",
+  "description": "A signature with an expiry is sent as the object the app gave, value and exp, unchanged.",
+  "routes": [
+    "/v1/sdk/identifications",
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": "ana@example.com"
+        },
+        {
+          "signatures": {
+            "email": {
+              "value": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+              "exp": 1765900000
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/identifications",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "identifications": [
+            {
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>",
+                "email": "ana@example.com"
+              },
+              "signatures": {
+                "email": {
+                  "value": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "exp": 1765900000
+                }
+              },
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>",
+                "email": "ana@example.com"
+              },
+              "context": "<default-context>",
+              "signatures": {
+                "email": {
+                  "value": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+                  "exp": 1765900000
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

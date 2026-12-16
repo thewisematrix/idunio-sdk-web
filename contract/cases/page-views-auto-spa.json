@@ -1,0 +1,169 @@
+{
+  "name": "page-views-auto-spa",
+  "design_section": "2.12",
+  "description": "With page_views auto, route changes of a single-page app record page_viewed after init: pushState, replaceState and popstate, only when the path or query changes; init itself records none.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "page_views": "auto"
+        }
+      ]
+    },
+    {
+      "browser": "pushState",
+      "url": "https://shop.example.com/products/b2",
+      "title": "Product B2"
+    },
+    {
+      "browser": "pushState",
+      "url": "https://shop.example.com/products/b2",
+      "title": "Product B2"
+    },
+    {
+      "browser": "replaceState",
+      "url": "https://shop.example.com/products/b2?x=1",
+      "title": "Product B2"
+    },
+    {
+      "browser": "popstate",
+      "url": "https://shop.example.com/products/a1",
+      "title": "Product A1"
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": {
+                "library": {
+                  "name": "idunio-web",
+                  "version": "<library version>",
+                  "dropped_events": 0
+                },
+                "device": {
+                  "type": "browser"
+                },
+                "os": {
+                  "name": "macOS",
+                  "version": "15.5"
+                },
+                "locale": "pt-BR",
+                "time_zone": "America/Sao_Paulo",
+                "page": {
+                  "url": "https://shop.example.com/products/b2",
+                  "path": "/products/b2",
+                  "referrer": "https://shop.example.com/products/a1",
+                  "title": "Product B2"
+                },
+                "screen": {
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": {
+                "library": {
+                  "name": "idunio-web",
+                  "version": "<library version>",
+                  "dropped_events": 0
+                },
+                "device": {
+                  "type": "browser"
+                },
+                "os": {
+                  "name": "macOS",
+                  "version": "15.5"
+                },
+                "locale": "pt-BR",
+                "time_zone": "America/Sao_Paulo",
+                "page": {
+                  "url": "https://shop.example.com/products/b2?x=1",
+                  "path": "/products/b2",
+                  "referrer": "https://shop.example.com/products/b2",
+                  "title": "Product B2"
+                },
+                "screen": {
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            },
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": {
+                "library": {
+                  "name": "idunio-web",
+                  "version": "<library version>",
+                  "dropped_events": 0
+                },
+                "device": {
+                  "type": "browser"
+                },
+                "os": {
+                  "name": "macOS",
+                  "version": "15.5"
+                },
+                "locale": "pt-BR",
+                "time_zone": "America/Sao_Paulo",
+                "page": {
+                  "url": "https://shop.example.com/products/a1",
+                  "path": "/products/a1",
+                  "referrer": "https://shop.example.com/products/b2?x=1",
+                  "title": "Product A1"
+                },
+                "screen": {
+                  "width": 1440,
+                  "height": 900
+                }
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

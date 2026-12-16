@@ -1,0 +1,36 @@
+{
+  "name": "robot-user-agent-sends-nothing",
+  "design_section": "1.2",
+  "description": "A known robot user agent does the same as webdriver.",
+  "routes": [],
+  "setup": {
+    "environment": {
+      "user_agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "settings_fetches": 0,
+    "requests": []
+  }
+}

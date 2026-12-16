@@ -1,0 +1,541 @@
+{
+  "contract_version": "1.0.0",
+  "purpose": "The common contract of every Idunio SDK. Every SDK reads these constants, validates its output against schema/ and runs every file of cases/; the server test sends the same cases to the real routes. Case files are described by case.schema.json.",
+  "default_endpoint": "https://ingest.idunio.com",
+  "known_endpoints": {
+    "production": "https://ingest.idunio.com",
+    "staging": "https://ingest.staging.idunio.com",
+    "local": "http://localhost:8080"
+  },
+  "one_package_for_all_environments": true,
+  "init_options": [
+    "key",
+    "endpoint",
+    "endpoints",
+    "tracking",
+    "page_views",
+    "debug",
+    "service_worker_path",
+    "service_worker_scope"
+  ],
+  "api_calls": [
+    "init",
+    "track",
+    "page",
+    "identify",
+    "reset",
+    "flush",
+    "tracking.set",
+    "tracking.get",
+    "consent.set",
+    "consent.get",
+    "on",
+    "debug",
+    "inspect",
+    "push.isSupported",
+    "push.permission",
+    "push.canAsk",
+    "push.showPrompt",
+    "push.declinedSoftPrompt",
+    "push.subscribe",
+    "push.unsubscribe",
+    "push.state"
+  ],
+  "api_key_header": "X-Api-Key",
+  "routes": {
+    "events.batch": {
+      "method": "POST",
+      "path": "/v1/batch",
+      "body_key": "events",
+      "state": "live"
+    },
+    "sdk_settings.get": {
+      "method": "GET",
+      "path": "/v1/sdk/settings",
+      "state": "live"
+    },
+    "sdk_identifications.record": {
+      "method": "POST",
+      "path": "/v1/sdk/identifications",
+      "body_key": "identifications",
+      "state": "live"
+    },
+    "channel_consents.record_from_device": {
+      "method": "POST",
+      "path": "/v1/sdk/channel-consents",
+      "body_key": "consents",
+      "state": "live"
+    },
+    "push_web_subscriptions.register": {
+      "method": "POST",
+      "path": "/v1/sdk/push-web/subscriptions",
+      "body_key": "subscriptions",
+      "state": "live"
+    },
+    "push_web_subscriptions.unregister": {
+      "method": "POST",
+      "path": "/v1/sdk/push-web/subscriptions/unregister",
+      "body_key": "subscriptions",
+      "state": "live"
+    },
+    "push_permission_steps.record": {
+      "method": "POST",
+      "path": "/v1/sdk/push-permission-steps",
+      "body_key": "steps",
+      "state": "live"
+    },
+    "sdk_service_workers.record": {
+      "method": "POST",
+      "path": "/v1/sdk/service-workers",
+      "body_key": "service_workers",
+      "state": "live"
+    },
+    "message_interactions.record": {
+      "method": "POST",
+      "path": "/v1/sdk/message-interactions",
+      "body_key": "interactions",
+      "state": "live"
+    }
+  },
+  "serialization": {
+    "json": "compact: no spaces after ':' or ','; UTF-8; the size of a body is the byte length of this text",
+    "timestamps": "RFC 3339 in UTC with milliseconds, for example 2026-12-15T12:00:00.000Z",
+    "message_id": "UUIDv7, lowercase, hyphenated, created when the SDK function is called and never when a send is tried",
+    "sent_at": "the clock at the moment of each send attempt",
+    "timestamp": "the clock at the moment the SDK function was called",
+    "absent_fields": "an optional field without a value is left out of the JSON, never null"
+  },
+  "batch": {
+    "route": "events.batch",
+    "always_use_batch_route": true,
+    "max_items": 1000,
+    "max_raw_bytes": 1048576,
+    "send_when_queued_items": 20,
+    "send_every_ms_while_queued": 5000,
+    "send_also_on": [
+      "flush",
+      "page_hide"
+    ],
+    "closing_rule": "a batch closes before the item that would make it pass max_items or max_raw_bytes",
+    "send_trigger": "reaching 20 queued items or 5 seconds with items schedules a send that runs when the clock moves; flush sends everything now; page_hide sends now",
+    "send_order": [
+      "identifications",
+      "channel_consents",
+      "push_permission_steps",
+      "push_web_subscriptions",
+      "push_web_unsubscriptions",
+      "service_workers",
+      "message_interactions",
+      "events"
+    ],
+    "send_order_rule": "each kind of item has its own queue and route; one send drains the queues in this order, each in batches of its own limits",
+    "sdk_routes_items": "items of the other routes carry timestamp and message_id but no sent_at"
+  },
+  "compression": {
+    "encoding": "gzip",
+    "gzip_from_raw_bytes": 1024,
+    "below_threshold": "identity",
+    "when_unsupported": "identity",
+    "page_hide": {
+      "encoding": "identity",
+      "keepalive": true,
+      "max_raw_bytes": 61440
+    },
+    "limit_counts": "raw JSON before compression"
+  },
+  "retry": {
+    "retry_statuses": [
+      408,
+      425,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "retry_on": "every 408, 425, 429, any 5xx and any network failure",
+    "base_ms": 1000,
+    "cap_ms": 300000,
+    "jitter": "full",
+    "delay_formula": "random() * min(cap_ms, base_ms * 2^n), n = consecutive failures of the queue, starting at 0, reset by the first 202",
+    "retry_after": "seconds or an HTTP date; the wait is the larger of the backoff and Retry-After",
+    "with_endpoints": "on a network failure or 5xx the next attempt uses the next endpoint of the list",
+    "on_413": "split the batch in two halves; a single item with 413 is dropped with the error event_too_large",
+    "on_400": "drop the batch and emit the error batch_rejected with the request_id of the answer",
+    "on_401_invalid_api_key": "stop sending, keep the queue, emit the error invalid_key, try again only on the next init",
+    "on_403_origin_not_allowed": "stop sending, keep the queue, emit the error origin_not_allowed, try again only on the next init"
+  },
+  "queue": {
+    "max_items": 5000,
+    "max_bytes": 5242880,
+    "max_age_days": 7,
+    "overflow": "drop the oldest items; every dropped item (overflow or age) is counted in context.library.dropped_events of the items created afterwards",
+    "storage": "IndexedDB on the web; memory only, with a debug warning, when it is missing",
+    "one_sender": "one tab sends at a time with Web Locks; without it the message_id prevents duplicates"
+  },
+  "event_limits": {
+    "name": {
+      "min_chars": 1,
+      "max_chars": 200,
+      "control_characters": false,
+      "reserved_prefix": "idunio."
+    },
+    "identifier_type_pattern": "^[a-z][a-z0-9_]{0,63}$",
+    "identifiers": {
+      "min": 1,
+      "max": 20,
+      "value_max_chars": 512,
+      "value_empty": false
+    },
+    "event_max_bytes": 65536,
+    "max_depth": 10,
+    "max_keys_all_levels": 500,
+    "text_max_bytes": 8192,
+    "timestamp": "RFC 3339",
+    "invalid_never_queued": true,
+    "depth_counts": "the event is level 1, properties is level 2",
+    "error_field": "the top-level field of the event that holds the cause: name, identifiers or properties; limits of the whole event name the field that holds the cause",
+    "keys_count": "keys of the whole event: top level, identifiers, properties, context and every nested object"
+  },
+  "identity": {
+    "anonymous_value": "UUIDv7 created on the device",
+    "anonymous_type": "settings.anonymous_identity_type; without it items wait for an identify and carry the known identifiers when they are sent",
+    "identify_different_value_for_same_type": "reset() first, then identify",
+    "identify_new_type": "adds the identifier, no reset",
+    "identify_same_value": "no reset and no new request",
+    "reset": "forgets the known identifiers, creates a new anonymous id; queued items keep the identifiers they were created with",
+    "signatures_in_events": "top-level field signatures on every event created while the identifiers are known"
+  },
+  "tracking": {
+    "values": [
+      "granted",
+      "denied"
+    ],
+    "init_values": [
+      "granted",
+      "pending"
+    ],
+    "get_values": [
+      "granted",
+      "denied",
+      "pending"
+    ],
+    "pending": "nothing is created, stored or sent, not even the settings request; calls made while pending are discarded, and only calls made after tracking.set('granted') are recorded",
+    "denied": "deletes the queue and the anonymous id; later calls create nothing"
+  },
+  "consent": {
+    "channels": [
+      "push_web",
+      "push_mobile",
+      "email",
+      "sms",
+      "whatsapp",
+      "in_app"
+    ],
+    "values": [
+      "granted",
+      "denied"
+    ],
+    "unset_value": "unset",
+    "per_channel": true,
+    "same_status_again": "no request"
+  },
+  "robots": {
+    "rule": "navigator.webdriver is true or the user agent is a known robot: no anonymous id, no storage, no request",
+    "user_agent_markers": [
+      "bot",
+      "crawler",
+      "spider",
+      "headlesschrome",
+      "phantomjs",
+      "lighthouse"
+    ]
+  },
+  "page_views": {
+    "modes": [
+      "manual",
+      "auto"
+    ],
+    "default": "manual",
+    "event_name": "page_viewed",
+    "auto_triggers": [
+      "history.pushState",
+      "history.replaceState",
+      "popstate"
+    ],
+    "auto_rule": "only after init, only when the path plus query differs from the last page view, referrer is the previous url"
+  },
+  "landing_click": {
+    "query_parameter": "idu_click",
+    "rule": "on init, when the page url has idu_click, record a clicked interaction with via landing_page and remove only that parameter from the address bar with replaceState; no page view is created"
+  },
+  "debug_messages": {
+    "invalid_key": "Idunio: the key was not accepted by {endpoint} (INVALID_API_KEY). A key works in one environment only: check that this key was created in the environment of this endpoint, or pass the matching endpoint to init.",
+    "origin_not_allowed": "Idunio: the origin {origin} is not allowed by this key. Add this origin to the allowed origins of the key, or use a key that allows it.",
+    "robot": "Idunio: a robot was detected, so nothing is created or sent.",
+    "no_indexeddb": "Idunio: IndexedDB is not available, so events are kept in memory only and are lost when the page closes.",
+    "no_window": "Idunio: init() was called outside a browser and did nothing."
+  },
+  "errors": {
+    "invalid_event": {
+      "fields": [
+        "field",
+        "reason"
+      ],
+      "reasons": [
+        "required",
+        "too_short",
+        "too_long",
+        "control_characters",
+        "reserved_prefix",
+        "invalid_format",
+        "too_many",
+        "too_large",
+        "too_deep",
+        "invalid_timestamp"
+      ]
+    },
+    "invalid_identifier": {
+      "fields": [
+        "field",
+        "reason"
+      ],
+      "reasons": [
+        "required",
+        "too_long",
+        "too_many",
+        "invalid_format"
+      ]
+    },
+    "invalid_option": {
+      "fields": [
+        "field"
+      ]
+    },
+    "invalid_consent": {
+      "fields": [
+        "field",
+        "reason"
+      ]
+    },
+    "invalid_key": {
+      "fields": []
+    },
+    "origin_not_allowed": {
+      "fields": [
+        "origin"
+      ]
+    },
+    "batch_rejected": {
+      "fields": [
+        "request_id"
+      ]
+    },
+    "event_too_large": {
+      "fields": []
+    },
+    "push_requires_gesture": {
+      "fields": []
+    },
+    "push_requires_install": {
+      "fields": []
+    },
+    "push_unsupported": {
+      "fields": []
+    },
+    "push_permission_denied": {
+      "fields": []
+    },
+    "push_not_enabled": {
+      "fields": []
+    }
+  },
+  "markers": {
+    "<any>": "any value, the key must exist",
+    "<absent>": "the key must not exist",
+    "<uuidv7>": "any UUIDv7 string",
+    "<uuidv7 as NAME>": "a UUIDv7; the first time NAME appears it is remembered, and every later <uuidv7 as NAME> must be equal to it",
+    "<uuidv7 as NAME not same OTHER>": "like <uuidv7 as NAME>, and the value must also differ from the one remembered as OTHER",
+    "<same NAME>": "equal to the value remembered as NAME",
+    "<rfc3339>": "any RFC 3339 timestamp with an offset",
+    "<hex 64>": "64 lowercase hexadecimal characters",
+    "<default-context>": "the context of default_context with the values of the environment of the case",
+    "<library version>": "the version of the SDK under test, the one it sends in context.library.version (for the web SDK, LIBRARY.version of src/constants.ts, equal to its package.json); the cases never name a version, so a release changes no case"
+  },
+  "generators": {
+    "$pad": "{\"$pad\": {\"char\": \"x\", \"bytes\": N}} is a text of N characters",
+    "$nest": "{\"$nest\": N} is an object nested N levels deep: 1 is {}, 2 is {\"a\": {}}, 3 is {\"a\": {\"a\": {}}}",
+    "$keys": "{\"$keys\": N} is an object with N keys k0, k1, ... with the value 1",
+    "$repeat": "{\"$repeat\": N, \"item\": X} inside a list expands to N copies of X; the text \"{{i}}\" is the index from 0, and a value that is exactly \"{{i}}\" becomes a number"
+  },
+  "clock": {
+    "start": "2026-12-15T12:00:00.000Z",
+    "random_default": [
+      0.5
+    ],
+    "random_rule": "the list is used in order and starts again from the first value when it ends"
+  },
+  "default_environment": {
+    "device_type": "browser",
+    "os": {
+      "name": "macOS",
+      "version": "15.5"
+    },
+    "browser": "chrome",
+    "os_slug": "macos",
+    "locale": "pt-BR",
+    "time_zone": "America/Sao_Paulo",
+    "page": {
+      "url": "https://shop.example.com/products/a1",
+      "path": "/products/a1",
+      "referrer": "",
+      "title": "Product A1"
+    },
+    "screen": {
+      "width": 1440,
+      "height": 900
+    },
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "webdriver": false,
+    "compression_stream": true,
+    "indexeddb": true,
+    "web_locks": true,
+    "has_window": true,
+    "standalone": false
+  },
+  "default_context": {
+    "library": {
+      "name": "idunio-web",
+      "version": "<library version>",
+      "dropped_events": 0
+    },
+    "device": {
+      "type": "browser"
+    },
+    "os": {
+      "name": "macOS",
+      "version": "15.5"
+    },
+    "locale": "pt-BR",
+    "time_zone": "America/Sao_Paulo",
+    "page": {
+      "url": "https://shop.example.com/products/a1",
+      "path": "/products/a1",
+      "referrer": "",
+      "title": "Product A1"
+    },
+    "screen": {
+      "width": 1440,
+      "height": 900
+    }
+  },
+  "default_settings": {
+    "settings_version": "7f3a0001",
+    "anonymous_identity_type": "anonymous_id",
+    "endpoints": [
+      "https://ingest.idunio.com"
+    ],
+    "channels": {
+      "push_web": {
+        "is_enabled": false,
+        "vapid_public_key": null,
+        "consent_default": "granted"
+      }
+    }
+  },
+  "push_settings": {
+    "settings_version": "7f3a0002",
+    "anonymous_identity_type": "anonymous_id",
+    "endpoints": [
+      "https://ingest.idunio.com"
+    ],
+    "channels": {
+      "push_web": {
+        "is_enabled": true,
+        "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "consent_default": "granted"
+      }
+    }
+  },
+  "push": {
+    "permissions": [
+      "default",
+      "granted",
+      "denied",
+      "unsupported",
+      "requires_install"
+    ],
+    "steps": [
+      "prompt_shown",
+      "prompt_answered",
+      "permission_changed"
+    ],
+    "prompts": [
+      "soft",
+      "browser"
+    ],
+    "answers": [
+      "accepted",
+      "declined",
+      "dismissed"
+    ],
+    "causes": [
+      "prompt",
+      "browser_settings"
+    ],
+    "browsers": [
+      "chrome",
+      "edge",
+      "firefox",
+      "safari",
+      "other"
+    ],
+    "systems": [
+      "macos",
+      "windows",
+      "linux",
+      "ios",
+      "ipados",
+      "android",
+      "other"
+    ],
+    "can_ask_defaults": {
+      "page_views": 2,
+      "seconds": 20,
+      "wait_days_after_decline": 7,
+      "max_prompts": 3
+    },
+    "subscribe": "only inside a user gesture; renewal on init compares getSubscription() with the settings and sends nothing when equal",
+    "can_ask_counts": "page_views counts every page_viewed recorded on this device, kept in the storage of the SDK across page loads, reset() and identify, like the history of the soft prompt; seconds counts from init in the current page load"
+  },
+  "inspect": {
+    "keys": [
+      "tracking",
+      "anonymous_id",
+      "known_identifiers",
+      "queue_items",
+      "dropped_events",
+      "settings_version",
+      "push_subscription_id"
+    ]
+  },
+  "service_worker": {
+    "interaction_statuses": [
+      "displayed",
+      "clicked",
+      "dismissed"
+    ],
+    "destination_param": "idu_click",
+    "destination_rule": "idu_click=<token> is appended to the query of the target, before the fragment, when the click opens a window; a click that only focuses an open tab is counted by the POST alone",
+    "duplicate_memory": 200,
+    "payload_data_idunio": [
+      "send_id",
+      "token",
+      "tokens",
+      "targets",
+      "click_behavior"
+    ],
+    "token_rule": "displayed and body clicks use token; a click on a button uses tokens[action_id]",
+    "interactions_sent": "at once, one request per event, retried from the service worker queue"
+  }
+}

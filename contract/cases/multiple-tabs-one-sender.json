@@ -1,0 +1,108 @@
+{
+  "name": "multiple-tabs-one-sender",
+  "design_section": "2.4",
+  "description": "Two tabs share one queue and only one request leaves, because the tab holding the lock sends for both.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ],
+      "tab": "a"
+    },
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ],
+      "tab": "b"
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ],
+      "tab": "a"
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 2
+        }
+      ],
+      "tab": "b"
+    },
+    {
+      "call": "flush",
+      "args": [],
+      "tab": "a"
+    },
+    {
+      "call": "flush",
+      "args": [],
+      "tab": "b"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            },
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 2
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

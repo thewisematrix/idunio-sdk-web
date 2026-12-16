@@ -1,0 +1,437 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SystemEvents",
+  "description": "Events whose name starts with idunio. They are created only by the server, one event per result with the channel as a property; the SDK refuses the prefix and the validator keeps such events from clients aside as reserved_event_name.",
+  "$defs": {
+    "idunio.identified": {
+      "type": "object",
+      "description": "From sdk_identifications.record.",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "idunio.consent_updated": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "status": {
+          "enum": [
+            "granted",
+            "denied"
+          ]
+        }
+      },
+      "required": [
+        "channel",
+        "status"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.channel_subscribed": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "subscription_id": {
+          "type": "string"
+        },
+        "replaces": {
+          "type": "string"
+        },
+        "is_new_browser": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "subscription_id"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.channel_unsubscribed": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "subscription_id": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "by_person",
+            "permission_revoked",
+            "subscription_gone",
+            "replaced",
+            "vapid_replaced",
+            "removed_by_member"
+          ]
+        }
+      },
+      "required": [
+        "subscription_id",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.push_prompt_shown": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "prompt": {
+          "enum": [
+            "soft",
+            "browser"
+          ]
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.push_prompt_answered": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "prompt": {
+          "enum": [
+            "soft",
+            "browser"
+          ]
+        },
+        "answer": {
+          "enum": [
+            "accepted",
+            "declined",
+            "dismissed"
+          ]
+        }
+      },
+      "required": [
+        "prompt",
+        "answer"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.push_permission_changed": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "from": {
+          "enum": [
+            "default",
+            "granted",
+            "denied"
+          ]
+        },
+        "to": {
+          "enum": [
+            "default",
+            "granted",
+            "denied"
+          ]
+        },
+        "cause": {
+          "enum": [
+            "prompt",
+            "browser_settings"
+          ]
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "cause"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.service_worker_installed": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "version",
+        "scope"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_requested": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "origin": {
+          "enum": [
+            "journey",
+            "test",
+            "broadcast"
+          ]
+        },
+        "origin_id": {
+          "type": "string"
+        },
+        "send_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "origin",
+        "send_id"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_skipped": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "no_subscription",
+            "opted_out",
+            "control_group",
+            "frequency_capped",
+            "channel_disabled",
+            "cancelled"
+          ]
+        }
+      },
+      "required": [
+        "channel",
+        "send_id",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_sent": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "send_id"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_failed": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "subscription_gone",
+            "too_large",
+            "rejected",
+            "provider_auth_rejected"
+          ]
+        },
+        "http_status": {
+          "type": "integer"
+        },
+        "provider": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "send_id",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_expired": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "reason": {
+          "enum": [
+            "ttl_passed",
+            "rate_limited",
+            "provider_error",
+            "keys_unavailable"
+          ]
+        }
+      },
+      "required": [
+        "channel",
+        "send_id",
+        "reason"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_displayed": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "ms_since_requested": {
+          "type": "integer"
+        },
+        "is_duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "channel",
+        "send_id"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_clicked": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "send_id": {
+          "type": "string"
+        },
+        "action_id": {
+          "type": "string"
+        },
+        "ms_since_displayed": {
+          "type": "integer"
+        },
+        "via": {
+          "enum": [
+            "service_worker",
+            "landing_page",
+            "link"
+          ]
+        },
+        "is_machine": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "channel",
+        "send_id",
+        "via"
+      ],
+      "additionalProperties": true
+    },
+    "idunio.message_dismissed": {
+      "type": "object",
+      "description": "",
+      "properties": {
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "send_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "channel",
+        "send_id"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

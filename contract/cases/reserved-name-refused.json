@@ -1,0 +1,133 @@
+{
+  "name": "reserved-name-refused",
+  "design_section": "1.3",
+  "description": "A name with the prefix idunio. is refused before the queue; a similar name without the dot is accepted.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "idunio.message_clicked"
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "idunio.",
+        {
+          "a": 1
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "idunio_message_clicked"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "errors": [
+      {
+        "code": "invalid_event",
+        "field": "name",
+        "reason": "reserved_prefix"
+      },
+      {
+        "code": "invalid_event",
+        "field": "name",
+        "reason": "reserved_prefix"
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "idunio_message_clicked",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  },
+  "server_checks": [
+    {
+      "label": "a client event named idunio.message_clicked is kept aside",
+      "event": {
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "name": "idunio.message_clicked"
+      },
+      "quarantined": "reserved_event_name"
+    },
+    {
+      "label": "the prefix in capitals is kept aside too",
+      "event": {
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "name": "IDUNIO.identified"
+      },
+      "quarantined": "reserved_event_name"
+    },
+    {
+      "label": "a name without the dot is valid",
+      "event": {
+        "message_id": "<uuidv7>",
+        "timestamp": "2026-12-15T12:00:00.000Z",
+        "sent_at": "2026-12-15T12:00:00.000Z",
+        "identifiers": {
+          "anonymous_id": "<same anon>"
+        },
+        "context": "<default-context>",
+        "name": "idunio_message_clicked"
+      },
+      "valid": true
+    }
+  ]
+}

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EventInput",
+  "description": "One event as the SDKs send it to the batch route. The properties of this object are checked against the Rust type by a test; signatures is the only field the contract has before the server knows it.",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^(?!idunio\\.)[^\\u0000-\\u001f\\u007f-\\u009f]+$",
+      "description": "What happened, as the customer system calls it; the prefix idunio. is reserved for the server."
+    },
+    "message_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Same id when the event is sent again. SDKs always send a UUIDv7."
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "When the event happened, RFC 3339 with a time zone offset."
+    },
+    "sent_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "When this attempt was sent, RFC 3339 with a time zone offset; changes on every attempt."
+    },
+    "identifiers": {
+      "type": "object",
+      "description": "The name of each identifier type to its value: text or a number, 1 to 20 entries, a value of at most 512 characters.",
+      "minProperties": 1,
+      "maxProperties": 20,
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]{0,63}$"
+      },
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number"
+        ]
+      }
+    },
+    "properties": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Anything about the event, stored as sent."
+    },
+    "context": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Library, device, os, locale, time zone, page and screen; see contract.json default_context."
+    },
+    "signatures": {
+      "type": "object",
+      "description": "Signature per identifier type, made by the customer backend with the identity verification secret.",
+      "additionalProperties": {
+        "description": "The signature of the customer backend for one identifier: the hex text, or the object with the expiry.",
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "exp": {
+                "type": "integer",
+                "description": "Seconds since the Unix epoch."
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "name",
+    "timestamp",
+    "identifiers"
+  ],
+  "$defs": {
+    "batch_body": {
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#"
+          }
+        }
+      },
+      "required": [
+        "events"
+      ]
+    },
+    "accepted": {
+      "type": "object",
+      "properties": {
+        "accepted": {
+          "type": "integer"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "accepted",
+        "request_id"
+      ]
+    }
+  }
+}

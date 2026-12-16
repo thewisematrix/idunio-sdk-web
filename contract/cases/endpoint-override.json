@@ -1,0 +1,123 @@
+{
+  "name": "endpoint-override",
+  "design_section": "1.1",
+  "description": "The endpoint option replaces the host for staging and local; a trailing slash is ignored.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "endpoint": "https://ingest.staging.idunio.com/"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "event": "restart"
+    },
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "endpoint": "http://localhost:8080"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Added to Cart"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "settings_requests": [
+      {
+        "method": "GET",
+        "url": "https://ingest.staging.idunio.com/v1/sdk/settings",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key"
+        }
+      },
+      {
+        "method": "GET",
+        "url": "http://localhost:8080/v1/sdk/settings",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key"
+        }
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.staging.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "http://localhost:8080/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Added to Cart",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

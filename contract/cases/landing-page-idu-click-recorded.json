@@ -1,0 +1,60 @@
+{
+  "name": "landing-page-idu-click-recorded",
+  "design_section": "3.11.2",
+  "description": "A page opened with idu_click records the click once on load and removes only that parameter from the address bar; it is not a page view.",
+  "routes": [
+    "/v1/sdk/message-interactions"
+  ],
+  "setup": {
+    "environment": {
+      "page": {
+        "url": "https://shop.example.com/orders/123?idu_click=tok_9&utm_source=idunio",
+        "path": "/orders/123",
+        "referrer": "",
+        "title": "Order 123"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "address_bar": "https://shop.example.com/orders/123?utm_source=idunio",
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/message-interactions",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "interactions": [
+            {
+              "token": "tok_9",
+              "status": "clicked",
+              "via": "landing_page",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

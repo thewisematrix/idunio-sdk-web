@@ -1,0 +1,119 @@
+{
+  "name": "retry-after-http-date",
+  "design_section": "1.3",
+  "description": "Retry-After may be an HTTP date.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {
+    "random": [
+      0
+    ]
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "advance_ms": 59999
+    },
+    {
+      "advance_ms": 1
+    }
+  ],
+  "server": {
+    "POST /v1/batch": [
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "INTERNAL_ERROR",
+            "request_id": "req_fail"
+          }
+        },
+        "headers": {
+          "Retry-After": "Tue, 15 Dec 2026 12:01:00 GMT"
+        }
+      },
+      {
+        "status": 202,
+        "body": {
+          "accepted": "<count>",
+          "request_id": "req_ok"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7 as m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 60000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<same m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:01:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

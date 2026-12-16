@@ -1,0 +1,102 @@
+{
+  "name": "tracking-pending-sends-nothing",
+  "design_section": "1.2",
+  "description": "While tracking is pending nothing is created, stored or sent, not even the settings request; only calls made after granted are recorded.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "tracking": "pending"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Before consent"
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": "ana@example.com"
+        }
+      ]
+    },
+    {
+      "advance_ms": 60000
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "tracking.get",
+      "args": [],
+      "label": "before"
+    },
+    {
+      "call": "tracking.set",
+      "args": [
+        "granted"
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "After consent"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "tracking.get",
+      "args": [],
+      "label": "after"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "settings_fetches": 1,
+    "requests": [
+      {
+        "at_ms": 60000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "After consent",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:01:00.000Z",
+              "sent_at": "2026-12-15T12:01:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ],
+    "returns": {
+      "before": "pending",
+      "after": "granted"
+    }
+  }
+}

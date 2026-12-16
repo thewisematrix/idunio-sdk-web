@@ -1,0 +1,205 @@
+{
+  "name": "push-permission-funnel",
+  "design_section": "2.7",
+  "description": "With the soft prompt every step is recorded: ours shown and accepted, the browser box shown and accepted, the permission change, then the registration.",
+  "routes": [
+    "/v1/sdk/push-permission-steps",
+    "/v1/sdk/push-web/subscriptions"
+  ],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "default",
+      "request_permission_result": "granted",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "push.showPrompt",
+      "args": [
+        {
+          "title": "Stay informed",
+          "body": "Get order updates.",
+          "allow_label": "Allow",
+          "later_label": "Not now"
+        }
+      ]
+    },
+    {
+      "ui": "soft_prompt_allow",
+      "gesture": true
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {
+    "POST /v1/sdk/push-web/subscriptions": [
+      {
+        "status": 202,
+        "body": {
+          "accepted": 1,
+          "request_id": "req_ok",
+          "subscriptions": [
+            {
+              "subscription_id": "0193f3a2-0000-7000-8000-0000000000a1"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expect": {
+    "push_actions": [
+      {
+        "action": "request_permission"
+      },
+      {
+        "action": "subscribe",
+        "user_visible_only": true,
+        "application_server_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/push-permission-steps",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "steps": [
+            {
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "step": "prompt_shown",
+              "prompt": "soft",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            },
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "step": "prompt_answered",
+              "prompt": "soft",
+              "answer": "accepted",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            },
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "step": "prompt_shown",
+              "prompt": "browser",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            },
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "step": "prompt_answered",
+              "prompt": "browser",
+              "answer": "accepted",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            },
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "step": "permission_changed",
+              "from": "default",
+              "to": "granted",
+              "cause": "prompt",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/push-web/subscriptions",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "subscriptions": [
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "address": {
+                "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+                "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+              },
+              "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "locale": "pt-BR",
+              "time_zone": "America/Sao_Paulo",
+              "browser": "chrome",
+              "os": "macos",
+              "is_declarative": false,
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

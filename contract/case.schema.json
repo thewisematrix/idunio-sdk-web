@@ -1,0 +1,297 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SdkConformanceCase",
+  "description": "One conformance case. Every SDK runs every file of cases/ with a fake clock, a scripted server and the environment of the case, and compares what it sends and reports with expect. The server also sends the expected requests to the real routes. The constants and the markers are in contract.json.",
+  "type": "object",
+  "required": [
+    "name",
+    "design_section",
+    "description",
+    "routes",
+    "setup",
+    "steps",
+    "server",
+    "expect"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The file name without .json."
+    },
+    "design_section": {
+      "type": "string",
+      "description": "The section of the SDK and web push design this case proves."
+    },
+    "description": {
+      "type": "string"
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Routes of the requests the case expects, in order of first use; the server test knows which exist."
+    },
+    "setup": {
+      "type": "object",
+      "description": "Before the first step.",
+      "properties": {
+        "environment": {
+          "type": "object",
+          "description": "Overrides of contract.json default_environment."
+        },
+        "settings": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The answer of the settings route; default is contract.json default_settings."
+        },
+        "random": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "storage": {
+          "type": "object",
+          "description": "Values already in the storage of the device."
+        },
+        "push": {
+          "type": "object",
+          "description": "The state of the push APIs of the browser: supported, permission, request_permission_result, subscription, next_subscription."
+        },
+        "service_worker": {
+          "type": "object",
+          "properties": {
+            "scope": {
+              "type": "string"
+            }
+          }
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Urls of the tabs open when a service worker event runs."
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "description": "Run one after the other. Steps never run timers by themselves: a send runs when the clock is moved (advance_ms, even by 0) or on flush, except page_hide and the service worker, which send at once.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "call": {
+            "type": "string",
+            "description": "A function of the public API, such as init, track or consent.set."
+          },
+          "args": {
+            "type": "array"
+          },
+          "label": {
+            "type": "string",
+            "description": "Names the value returned by the call for expect.returns."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab that makes the call; tabs share the storage."
+          },
+          "phase": {
+            "enum": [
+              "before_load"
+            ],
+            "description": "The call is made on the snippet stub before the library loads."
+          },
+          "gesture": {
+            "type": "boolean",
+            "description": "The call is made inside a click."
+          },
+          "advance_ms": {
+            "type": "integer",
+            "description": "Moves the fake clock and runs the due timers."
+          },
+          "event": {
+            "enum": [
+              "page_hide",
+              "visibility_hidden",
+              "restart",
+              "load",
+              "import"
+            ],
+            "description": "restart loses the memory and the timers and keeps the storage."
+          },
+          "browser": {
+            "enum": [
+              "pushState",
+              "replaceState",
+              "popstate"
+            ],
+            "description": "A navigation of a single-page app to url."
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "ui": {
+            "enum": [
+              "soft_prompt_allow",
+              "soft_prompt_later"
+            ],
+            "description": "A click on a button of our soft prompt."
+          },
+          "sw": {
+            "enum": [
+              "install",
+              "push",
+              "notificationclick",
+              "notificationclose"
+            ],
+            "description": "An event of the service worker."
+          },
+          "payload": {
+            "type": "object",
+            "description": "The JSON of a push event."
+          },
+          "tag": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "repeat": {
+            "type": "integer",
+            "description": "Runs step this many times; the text {{i}} is the index."
+          },
+          "step": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "server": {
+      "type": "object",
+      "description": "Scripted answers per 'METHOD /path': a list used one per request and then the default (202 for a POST, the settings for the settings GET), or {\"always\": answer}. An answer is {status, headers, body}, {network_error: true}, and may have delay_ms."
+    },
+    "expect": {
+      "type": "object",
+      "description": "Everything the SDK must do. What is not listed must not happen: no other request is allowed.",
+      "properties": {
+        "settings_fetches": {
+          "type": "integer",
+          "description": "Attempts at the settings route."
+        },
+        "settings_requests": {
+          "type": "array"
+        },
+        "requests": {
+          "type": "array",
+          "description": "The requests that are not for settings, in order.",
+          "items": {
+            "type": "object",
+            "required": [
+              "at_ms",
+              "method",
+              "url",
+              "headers",
+              "encoding",
+              "keepalive",
+              "body"
+            ],
+            "properties": {
+              "at_ms": {
+                "type": "integer",
+                "description": "The fake clock when the request is made, from 0."
+              },
+              "method": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "headers": {
+                "type": "object",
+                "description": "A subset: these headers must be there with these values."
+              },
+              "encoding": {
+                "enum": [
+                  "identity",
+                  "gzip"
+                ],
+                "description": "gzip means Content-Encoding gzip; the body below is the decompressed JSON."
+              },
+              "keepalive": {
+                "type": "boolean"
+              },
+              "raw_body_bytes": {
+                "type": "integer",
+                "description": "The exact size of the compact JSON before compression."
+              },
+              "body": {
+                "description": "Compared exactly, with the markers of contract.json."
+              }
+            }
+          }
+        },
+        "errors": {
+          "type": "array",
+          "description": "The error events the app receives, in order; every listed field must match."
+        },
+        "debug_log": {
+          "type": "array",
+          "description": "The lines of contract.json debug_messages that are logged, in order; other debug lines are not compared."
+        },
+        "queue": {
+          "type": "object",
+          "description": "items, bytes_at_most, bytes_at_least, dropped_events_at_least, oldest and newest (properties and context paths)."
+        },
+        "returns": {
+          "type": "object",
+          "description": "label to the value returned by that step; an object is a subset match, <absent> means undefined."
+        },
+        "events_emitted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "address_bar": {
+          "type": "string"
+        },
+        "storage_touched": {
+          "type": "boolean"
+        },
+        "push_actions": {
+          "type": "array",
+          "description": "The calls the SDK made to the push APIs of the browser, in order."
+        },
+        "notifications": {
+          "type": "array",
+          "description": "showNotification calls: title and tag."
+        },
+        "opened_windows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "focused_windows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "server_checks": {
+      "type": "array",
+      "description": "Extra probes only the server test runs, for what the expected requests cannot say. Each has label and one of: events + status (+ accepted or rule), pad_to_raw_body_bytes + items + item + encoding + status, event + valid, event + quarantined (the reason)."
+    }
+  }
+}

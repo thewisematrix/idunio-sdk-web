@@ -1,0 +1,76 @@
+{
+  "name": "queue-full-drops-oldest",
+  "design_section": "1.4",
+  "description": "At 5000 items the oldest is dropped and counted in context.library.dropped_events of the items created afterwards.",
+  "routes": [],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "repeat": 5000,
+      "step": {
+        "call": "track",
+        "args": [
+          "Product Viewed",
+          {
+            "n": "{{i}}"
+          }
+        ]
+      }
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 5000
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 5001
+        }
+      ]
+    },
+    {
+      "call": "inspect",
+      "args": [],
+      "label": "state"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [],
+    "queue": {
+      "items": 5000,
+      "oldest": {
+        "properties": {
+          "n": 2
+        }
+      },
+      "newest": {
+        "properties": {
+          "n": 5001
+        },
+        "context.library.dropped_events": 1
+      }
+    },
+    "returns": {
+      "state": {
+        "dropped_events": 2,
+        "queue_items": 5000
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SdkSettings",
+  "description": "The answer of GET /v1/sdk/settings. The state of the identity verification is never published here.",
+  "type": "object",
+  "properties": {
+    "settings_version": {
+      "type": "string"
+    },
+    "anonymous_identity_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Null until the tenant sets one on the key; then the SDK sends only after an identify."
+    },
+    "endpoints": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uri"
+      }
+    },
+    "channels": {
+      "type": "object",
+      "properties": {
+        "push_web": {
+          "type": "object",
+          "properties": {
+            "is_enabled": {
+              "type": "boolean"
+            },
+            "vapid_public_key": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "consent_default": {
+              "enum": [
+                "granted",
+                "denied"
+              ]
+            }
+          },
+          "required": [
+            "is_enabled",
+            "vapid_public_key",
+            "consent_default"
+          ]
+        }
+      }
+    }
+  },
+  "required": [
+    "settings_version",
+    "anonymous_identity_type",
+    "endpoints",
+    "channels"
+  ],
+  "additionalProperties": false
+}

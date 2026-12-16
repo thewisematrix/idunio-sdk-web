@@ -1,0 +1,169 @@
+{
+  "name": "invalid-key-stops",
+  "design_section": "1.1",
+  "description": "A 401 INVALID_API_KEY stops sending, keeps the queue, tells the app and, in debug, says why; only the next init tries again.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 2
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "advance_ms": 600000
+    },
+    {
+      "event": "restart"
+    },
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {
+    "POST /v1/batch": [
+      {
+        "status": 401,
+        "body": {
+          "error": {
+            "code": "INVALID_API_KEY",
+            "request_id": "req_fail"
+          }
+        }
+      },
+      {
+        "status": 202,
+        "body": {
+          "accepted": "<count>",
+          "request_id": "req_ok"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7 as m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 600000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<same m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:10:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            },
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:10:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 2
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "errors": [
+      {
+        "code": "invalid_key"
+      }
+    ],
+    "debug_log": [
+      "Idunio: the key was not accepted by https://ingest.idunio.com (INVALID_API_KEY). A key works in one environment only: check that this key was created in the environment of this endpoint, or pass the matching endpoint to init."
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

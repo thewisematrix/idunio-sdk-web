@@ -1,0 +1,731 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SdkRoutes",
+  "description": "Bodies of the SDK routes of design section 1.3. They are classified as ingestion routes: web or mobile key, host ingest, written to the WAL before the 202.",
+  "$defs": {
+    "identification": {
+      "type": "object",
+      "description": "sdk_identifications.record item",
+      "properties": {
+        "identifiers": {
+          "type": "object",
+          "description": "The name of each identifier type to its value: text or a number, 1 to 20 entries, a value of at most 512 characters.",
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "signatures": {
+          "type": "object",
+          "description": "Signature per identifier type, made by the customer backend with the identity verification secret.",
+          "additionalProperties": {
+            "description": "The signature of the customer backend for one identifier: the hex text, or the object with the expiry.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "exp": {
+                    "type": "integer",
+                    "description": "Seconds since the Unix epoch."
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 with an offset."
+        },
+        "message_id": {
+          "type": "string",
+          "description": "UUIDv7 created when the SDK function is called, never when a send is tried.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "properties": {
+          "type": "object",
+          "description": "Traits of the person given in identify options."
+        }
+      },
+      "required": [
+        "identifiers",
+        "timestamp",
+        "message_id"
+      ],
+      "additionalProperties": false
+    },
+    "identifications_request": {
+      "type": "object",
+      "description": "POST /v1/sdk/identifications",
+      "properties": {
+        "identifications": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/identification"
+          }
+        }
+      },
+      "required": [
+        "identifications"
+      ],
+      "additionalProperties": false
+    },
+    "channel_consent": {
+      "type": "object",
+      "description": "channel_consents.record_from_device item",
+      "properties": {
+        "identifiers": {
+          "type": "object",
+          "description": "The name of each identifier type to its value: text or a number, 1 to 20 entries, a value of at most 512 characters.",
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "signatures": {
+          "type": "object",
+          "description": "Signature per identifier type, made by the customer backend with the identity verification secret.",
+          "additionalProperties": {
+            "description": "The signature of the customer backend for one identifier: the hex text, or the object with the expiry.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "exp": {
+                    "type": "integer",
+                    "description": "Seconds since the Unix epoch."
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 with an offset."
+        },
+        "message_id": {
+          "type": "string",
+          "description": "UUIDv7 created when the SDK function is called, never when a send is tried.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "channel": {
+          "enum": [
+            "push_web",
+            "push_mobile",
+            "email",
+            "sms",
+            "whatsapp",
+            "in_app"
+          ]
+        },
+        "status": {
+          "enum": [
+            "granted",
+            "denied"
+          ]
+        }
+      },
+      "required": [
+        "identifiers",
+        "channel",
+        "status",
+        "timestamp",
+        "message_id"
+      ],
+      "additionalProperties": false
+    },
+    "channel_consents_request": {
+      "type": "object",
+      "description": "POST /v1/sdk/channel-consents",
+      "properties": {
+        "consents": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/channel_consent"
+          }
+        }
+      },
+      "required": [
+        "consents"
+      ],
+      "additionalProperties": false
+    },
+    "push_web_subscription": {
+      "type": "object",
+      "description": "push_web_subscriptions.register item",
+      "properties": {
+        "identifiers": {
+          "type": "object",
+          "description": "The name of each identifier type to its value: text or a number, 1 to 20 entries, a value of at most 512 characters.",
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "signatures": {
+          "type": "object",
+          "description": "Signature per identifier type, made by the customer backend with the identity verification secret.",
+          "additionalProperties": {
+            "description": "The signature of the customer backend for one identifier: the hex text, or the object with the expiry.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "exp": {
+                    "type": "integer",
+                    "description": "Seconds since the Unix epoch."
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 with an offset."
+        },
+        "message_id": {
+          "type": "string",
+          "description": "UUIDv7 created when the SDK function is called, never when a send is tried.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "address": {
+          "type": "object",
+          "description": "The address of the browser at its push service; sealed by the edge, never shown.",
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            },
+            "p256dh": {
+              "type": "string"
+            },
+            "auth": {
+              "type": "string"
+            },
+            "expiration_time": {
+              "type": "integer",
+              "description": "Milliseconds since the Unix epoch, only when the browser gives one."
+            }
+          },
+          "required": [
+            "endpoint",
+            "p256dh",
+            "auth"
+          ],
+          "additionalProperties": false
+        },
+        "vapid_public_key": {
+          "type": "string"
+        },
+        "locale": {
+          "type": "string"
+        },
+        "time_zone": {
+          "type": "string"
+        },
+        "browser": {
+          "enum": [
+            "chrome",
+            "edge",
+            "firefox",
+            "safari",
+            "other"
+          ]
+        },
+        "os": {
+          "enum": [
+            "macos",
+            "windows",
+            "linux",
+            "ios",
+            "ipados",
+            "android",
+            "other"
+          ]
+        },
+        "is_declarative": {
+          "type": "boolean"
+        },
+        "replaces": {
+          "type": "string",
+          "description": "The endpoint of the subscription this one replaces."
+        }
+      },
+      "required": [
+        "identifiers",
+        "address",
+        "vapid_public_key",
+        "locale",
+        "time_zone",
+        "browser",
+        "os",
+        "is_declarative",
+        "timestamp",
+        "message_id"
+      ],
+      "additionalProperties": false
+    },
+    "push_web_subscriptions_request": {
+      "type": "object",
+      "description": "POST /v1/sdk/push-web/subscriptions",
+      "properties": {
+        "subscriptions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/push_web_subscription"
+          }
+        }
+      },
+      "required": [
+        "subscriptions"
+      ],
+      "additionalProperties": false
+    },
+    "push_web_subscriptions_response": {
+      "type": "object",
+      "description": "The 202 answer of register: the id the SDK keeps to unregister later.",
+      "properties": {
+        "accepted": {
+          "type": "integer"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "subscriptions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "subscription_id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "subscription_id"
+            ]
+          }
+        }
+      },
+      "required": [
+        "accepted",
+        "request_id",
+        "subscriptions"
+      ]
+    },
+    "push_web_unsubscription": {
+      "type": "object",
+      "description": "push_web_subscriptions.unregister item",
+      "properties": {
+        "subscription_id": {
+          "type": "string"
+        },
+        "identifiers": {
+          "type": "object",
+          "description": "The name of each identifier type to its value: text or a number, 1 to 20 entries, a value of at most 512 characters.",
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "reason": {
+          "enum": [
+            "by_person",
+            "permission_revoked",
+            "replaced"
+          ]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 with an offset."
+        },
+        "message_id": {
+          "type": "string",
+          "description": "UUIDv7 created when the SDK function is called, never when a send is tried.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "subscription_id",
+        "identifiers",
+        "reason",
+        "timestamp",
+        "message_id"
+      ],
+      "additionalProperties": false
+    },
+    "push_web_unsubscriptions_request": {
+      "type": "object",
+      "description": "POST /v1/sdk/push-web/subscriptions/unregister",
+      "properties": {
+        "subscriptions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/push_web_unsubscription"
+          }
+        }
+      },
+      "required": [
+        "subscriptions"
+      ],
+      "additionalProperties": false
+    },
+    "push_permission_step": {
+      "type": "object",
+      "description": "push_permission_steps.record item",
+      "properties": {
+        "identifiers": {
+          "type": "object",
+          "description": "The name of each identifier type to its value: text or a number, 1 to 20 entries, a value of at most 512 characters.",
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "signatures": {
+          "type": "object",
+          "description": "Signature per identifier type, made by the customer backend with the identity verification secret.",
+          "additionalProperties": {
+            "description": "The signature of the customer backend for one identifier: the hex text, or the object with the expiry.",
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "exp": {
+                    "type": "integer",
+                    "description": "Seconds since the Unix epoch."
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 with an offset."
+        },
+        "message_id": {
+          "type": "string",
+          "description": "UUIDv7 created when the SDK function is called, never when a send is tried.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "step": {
+          "enum": [
+            "prompt_shown",
+            "prompt_answered",
+            "permission_changed"
+          ]
+        },
+        "prompt": {
+          "enum": [
+            "soft",
+            "browser"
+          ]
+        },
+        "answer": {
+          "enum": [
+            "accepted",
+            "declined",
+            "dismissed"
+          ]
+        },
+        "from": {
+          "enum": [
+            "default",
+            "granted",
+            "denied"
+          ]
+        },
+        "to": {
+          "enum": [
+            "default",
+            "granted",
+            "denied"
+          ]
+        },
+        "cause": {
+          "enum": [
+            "prompt",
+            "browser_settings"
+          ]
+        },
+        "browser": {
+          "enum": [
+            "chrome",
+            "edge",
+            "firefox",
+            "safari",
+            "other"
+          ]
+        },
+        "os": {
+          "enum": [
+            "macos",
+            "windows",
+            "linux",
+            "ios",
+            "ipados",
+            "android",
+            "other"
+          ]
+        }
+      },
+      "required": [
+        "identifiers",
+        "step",
+        "browser",
+        "os",
+        "timestamp",
+        "message_id"
+      ],
+      "additionalProperties": false
+    },
+    "push_permission_steps_request": {
+      "type": "object",
+      "description": "POST /v1/sdk/push-permission-steps",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/push_permission_step"
+          }
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "service_worker": {
+      "type": "object",
+      "description": "sdk_service_workers.record item",
+      "properties": {
+        "identifiers": {
+          "type": "object",
+          "description": "The name of each identifier type to its value: text or a number, 1 to 20 entries, a value of at most 512 characters.",
+          "minProperties": 1,
+          "maxProperties": 20,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          }
+        },
+        "version": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "format": "uri"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 with an offset."
+        },
+        "message_id": {
+          "type": "string",
+          "description": "UUIDv7 created when the SDK function is called, never when a send is tried.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "identifiers",
+        "version",
+        "scope",
+        "timestamp",
+        "message_id"
+      ],
+      "additionalProperties": false
+    },
+    "service_workers_request": {
+      "type": "object",
+      "description": "POST /v1/sdk/service-workers",
+      "properties": {
+        "service_workers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/service_worker"
+          }
+        }
+      },
+      "required": [
+        "service_workers"
+      ],
+      "additionalProperties": false
+    },
+    "message_interaction": {
+      "type": "object",
+      "description": "message_interactions.record item",
+      "properties": {
+        "token": {
+          "type": "string",
+          "description": "The token of the message; no identifier and no personal data travel with it."
+        },
+        "status": {
+          "enum": [
+            "displayed",
+            "clicked",
+            "dismissed"
+          ]
+        },
+        "action_id": {
+          "type": "string",
+          "description": "body or the id of the button; only for clicked, and left out when the page does not know it."
+        },
+        "via": {
+          "enum": [
+            "service_worker",
+            "landing_page"
+          ]
+        },
+        "is_duplicate": {
+          "type": "boolean",
+          "description": "Only present, and true, when the service worker had shown this send_id already."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "RFC 3339 with an offset."
+        },
+        "message_id": {
+          "type": "string",
+          "description": "UUIDv7 created when the SDK function is called, never when a send is tried.",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "token",
+        "status",
+        "via",
+        "timestamp",
+        "message_id"
+      ],
+      "additionalProperties": false
+    },
+    "message_interactions_request": {
+      "type": "object",
+      "description": "POST /v1/sdk/message-interactions",
+      "properties": {
+        "interactions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/message_interaction"
+          }
+        }
+      },
+      "required": [
+        "interactions"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

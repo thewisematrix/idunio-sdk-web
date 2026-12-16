@@ -1,0 +1,130 @@
+{
+  "name": "push-vapid-key-changed-resubscribes",
+  "design_section": "2.8",
+  "description": "When the key of the existing subscription is not the key of the settings the SDK cancels and subscribes again without asking the person, and registers with replaces.",
+  "routes": [
+    "/v1/sdk/push-web/subscriptions"
+  ],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "granted",
+      "request_permission_result": "granted",
+      "subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null,
+        "application_server_key": "BOldVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-two",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    },
+    "storage": {
+      "push": {
+        "subscription_id": "0193f3a2-0000-7000-8000-0000000000a1",
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {
+    "POST /v1/sdk/push-web/subscriptions": [
+      {
+        "status": 202,
+        "body": {
+          "accepted": 1,
+          "request_id": "req_ok",
+          "subscriptions": [
+            {
+              "subscription_id": "0193f3a2-0000-7000-8000-0000000000a2"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "expect": {
+    "push_actions": [
+      {
+        "action": "unsubscribe"
+      },
+      {
+        "action": "subscribe",
+        "user_visible_only": true,
+        "application_server_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/push-web/subscriptions",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "subscriptions": [
+            {
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "address": {
+                "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-two",
+                "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+              },
+              "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "locale": "pt-BR",
+              "time_zone": "America/Sao_Paulo",
+              "browser": "chrome",
+              "os": "macos",
+              "is_declarative": false,
+              "replaces": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

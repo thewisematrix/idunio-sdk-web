@@ -1,0 +1,196 @@
+{
+  "name": "retry-after-never-shortens-backoff",
+  "design_section": "1.3",
+  "description": "The wait is the larger of the backoff and Retry-After, in both directions.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {
+    "random": [
+      1
+    ]
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed"
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "advance_ms": 1000
+    },
+    {
+      "advance_ms": 2000
+    },
+    {
+      "advance_ms": 5000
+    }
+  ],
+  "server": {
+    "POST /v1/batch": [
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "INTERNAL_ERROR",
+            "request_id": "req_fail"
+          }
+        },
+        "headers": {
+          "Retry-After": "1"
+        }
+      },
+      {
+        "status": 503,
+        "body": {
+          "error": {
+            "code": "INTERNAL_ERROR",
+            "request_id": "req_fail"
+          }
+        },
+        "headers": {
+          "Retry-After": "1"
+        }
+      },
+      {
+        "status": 429,
+        "body": {
+          "error": {
+            "code": "RATE_LIMITED",
+            "request_id": "req_fail"
+          }
+        },
+        "headers": {
+          "Retry-After": "5"
+        }
+      },
+      {
+        "status": 202,
+        "body": {
+          "accepted": "<count>",
+          "request_id": "req_ok"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7 as m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 1000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<same m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:01.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 3000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<same m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:03.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 8000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<same m1>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:08.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "name": "push-can-ask-max-prompts",
+  "design_section": "2.7",
+  "description": "After the maximum number of prompts (3 by default) canAsk stays false, even after the wait.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "default",
+      "request_permission_result": "granted",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    },
+    "storage": {
+      "push_soft_prompt_history": [
+        {
+          "answer": "declined",
+          "at": "2026-11-01T12:00:00.000Z"
+        },
+        {
+          "answer": "declined",
+          "at": "2026-11-10T12:00:00.000Z"
+        },
+        {
+          "answer": "declined",
+          "at": "2026-11-20T12:00:00.000Z"
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "page",
+      "args": []
+    },
+    {
+      "call": "page",
+      "args": []
+    },
+    {
+      "advance_ms": 20000
+    },
+    {
+      "call": "push.canAsk",
+      "args": [
+        {
+          "ask_after": {
+            "page_views": 2,
+            "seconds": 20
+          }
+        }
+      ],
+      "label": "after_max"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "returns": {
+      "after_max": false
+    },
+    "requests": [
+      {
+        "at_ms": 5000,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:05.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>"
+            },
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:05.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "name": "@idunio/web",
+  "version": "1.0.2",
+  "description": "The Idunio web SDK: track events, identify people, keep consent per channel and, with the push subpath, web push, with no runtime dependency.",
+  "keywords": [
+    "idunio",
+    "analytics",
+    "customer-data-platform",
+    "cdp",
+    "event-tracking",
+    "tracking",
+    "identify",
+    "consent",
+    "web-push",
+    "push-notifications",
+    "service-worker",
+    "react",
+    "typescript",
+    "browser",
+    "sdk"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/thewisematrix/idunio-sdk-web#readme",
+  "bugs": {
+    "url": "https://github.com/thewisematrix/idunio-sdk-web/issues"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./push": {
+      "types": "./dist/types/push/index.d.ts",
+      "default": "./dist/push.js"
+    },
+    "./package.json": "./package.json",
+    "./react": {
+      "types": "./dist/types/react/index.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./sw/idunio-sw.js": "./dist/idunio-sw.js"
+  },
+  "files": [
+    "dist",
+    "bin"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "release-check": "node scripts/release-check.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "22.20.7",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "esbuild": "0.28.2",
+    "fake-indexeddb": "6.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.7.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  },
+  "bin": {
+    "idunio-web": "bin/idunio-web.mjs"
+  },
+  "peerDependencies": {
+    "react": ">=17"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thewisematrix/idunio-sdk-web.git",
+    "directory": "web"
+  }
+}

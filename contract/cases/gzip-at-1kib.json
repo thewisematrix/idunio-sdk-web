@@ -1,0 +1,183 @@
+{
+  "name": "gzip-at-1kib",
+  "design_section": "1.3",
+  "description": "A body of 1023 raw bytes goes raw; 1024 and 1025 go with Content-Encoding gzip.",
+  "routes": [
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "pad": {
+            "$pad": {
+              "char": "x",
+              "bytes": 418
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "pad": {
+            "$pad": {
+              "char": "x",
+              "bytes": 419
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "pad": {
+            "$pad": {
+              "char": "x",
+              "bytes": 420
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "pad": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 418
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "raw_body_bytes": 1023
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "pad": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 419
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "raw_body_bytes": 1024
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "pad": {
+                  "$pad": {
+                    "char": "x",
+                    "bytes": 420
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "raw_body_bytes": 1025
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

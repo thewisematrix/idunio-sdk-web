@@ -1,0 +1,118 @@
+{
+  "name": "no-anonymous-type-waits-for-identify",
+  "design_section": "1.5",
+  "description": "Without anonymous_identity_type nothing is sent until an identify; the waiting items carry the known identifiers when they are sent.",
+  "routes": [
+    "/v1/sdk/identifications",
+    "/v1/batch"
+  ],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0001",
+      "anonymous_identity_type": null,
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": false,
+          "vapid_public_key": null,
+          "consent_default": "granted"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": "ana@example.com"
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/identifications",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "identifications": [
+            {
+              "identifiers": {
+                "email": "ana@example.com"
+              },
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "email": "ana@example.com"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "queue": {
+      "items": 0
+    }
+  }
+}

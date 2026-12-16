@@ -1,0 +1,115 @@
+{
+  "name": "identify-invalid-identifiers-refused",
+  "design_section": "1.3",
+  "description": "Identifier types and values are checked before anything is stored or sent.",
+  "routes": [],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "Email": "ana@example.com"
+        }
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": ""
+        }
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": {
+            "$pad": {
+              "char": "x",
+              "bytes": 513
+            }
+          }
+        }
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "t0": "v",
+          "t1": "v",
+          "t2": "v",
+          "t3": "v",
+          "t4": "v",
+          "t5": "v",
+          "t6": "v",
+          "t7": "v",
+          "t8": "v",
+          "t9": "v",
+          "t10": "v",
+          "t11": "v",
+          "t12": "v",
+          "t13": "v",
+          "t14": "v",
+          "t15": "v",
+          "t16": "v",
+          "t17": "v",
+          "t18": "v",
+          "t19": "v",
+          "t20": "v"
+        }
+      ]
+    },
+    {
+      "call": "identify",
+      "args": [
+        {}
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "errors": [
+      {
+        "code": "invalid_identifier",
+        "field": "identifiers.Email",
+        "reason": "invalid_format"
+      },
+      {
+        "code": "invalid_identifier",
+        "field": "identifiers.email",
+        "reason": "required"
+      },
+      {
+        "code": "invalid_identifier",
+        "field": "identifiers.email",
+        "reason": "too_long"
+      },
+      {
+        "code": "invalid_identifier",
+        "field": "identifiers",
+        "reason": "too_many"
+      },
+      {
+        "code": "invalid_identifier",
+        "field": "identifiers",
+        "reason": "required"
+      }
+    ],
+    "requests": []
+  }
+}

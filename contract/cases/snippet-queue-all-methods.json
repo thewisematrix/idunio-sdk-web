@@ -1,0 +1,171 @@
+{
+  "name": "snippet-queue-all-methods",
+  "design_section": "19.1",
+  "description": "Every method that returns nothing is queued by the snippet before the library loads and runs in order after; methods that return a value do not exist before the load; ready is emitted after the load.",
+  "routes": [
+    "/v1/sdk/identifications",
+    "/v1/sdk/channel-consents",
+    "/v1/batch"
+  ],
+  "setup": {},
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ],
+      "phase": "before_load"
+    },
+    {
+      "call": "track",
+      "args": [
+        "Product Viewed",
+        {
+          "n": 1
+        }
+      ],
+      "phase": "before_load"
+    },
+    {
+      "call": "page",
+      "args": [],
+      "phase": "before_load"
+    },
+    {
+      "call": "identify",
+      "args": [
+        {
+          "email": "ana@example.com"
+        }
+      ],
+      "phase": "before_load"
+    },
+    {
+      "call": "consent.set",
+      "args": [
+        "email",
+        "granted"
+      ],
+      "phase": "before_load"
+    },
+    {
+      "call": "on",
+      "args": [
+        "ready"
+      ],
+      "phase": "before_load"
+    },
+    {
+      "call": "push.canAsk",
+      "args": [],
+      "label": "early",
+      "phase": "before_load"
+    },
+    {
+      "event": "load"
+    },
+    {
+      "call": "flush",
+      "args": []
+    }
+  ],
+  "server": {},
+  "expect": {
+    "returns": {
+      "early": "<absent>"
+    },
+    "events_emitted": [
+      "ready"
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/identifications",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "identifications": [
+            {
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>",
+                "email": "ana@example.com"
+              },
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/channel-consents",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "consents": [
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>",
+                "email": "ana@example.com"
+              },
+              "channel": "email",
+              "status": "granted",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      },
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/batch",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "gzip",
+        "keepalive": false,
+        "body": {
+          "events": [
+            {
+              "name": "Product Viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>",
+              "properties": {
+                "n": 1
+              }
+            },
+            {
+              "name": "page_viewed",
+              "message_id": "<uuidv7>",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "sent_at": "2026-12-15T12:00:00.000Z",
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "context": "<default-context>"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
