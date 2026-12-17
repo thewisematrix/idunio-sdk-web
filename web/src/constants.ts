@@ -1,4 +1,4 @@
-export const LIBRARY = { name: "idunio-web", version: "1.0.2" } as const;
+export const LIBRARY = { name: "idunio-web", version: "1.0.3" } as const;
 export const DEFAULT_ENDPOINT = "https://ingest.idunio.com";
 export const API_KEY_HEADER = "X-Api-Key";
 

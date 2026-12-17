@@ -92,6 +92,7 @@ export class World {
   gesture = false;
   private pushState: Json;
   private softPrompt: { allow: () => void; later: () => void } | null = null;
+  private activation: Array<() => void> = [];
   private readonly windows: string[];
   private readonly serviceWorker: Json;
   readonly returns: Record<string, unknown> = {};
@@ -204,8 +205,10 @@ export class World {
       inGesture: () => this.gesture,
       isDeclarative: () => state().declarative === true,
       register: async () => ({}),
+      ready: () => (state().worker === "installing" ? new Promise<void>((resolve) => void this.activation.push(resolve)) : Promise.resolve()),
       getSubscription: async () => this.convert(state().subscription),
       subscribe: async (_registration, key) => {
+        if (state().worker === "installing") throw new Error("Subscription failed - no active Service Worker");
         this.pushActions.push({ action: "subscribe", user_visible_only: true, application_server_key: key });
         state().subscription = { ...state().next_subscription, application_server_key: key };
         return this.convert(state().subscription)!;
@@ -247,10 +250,19 @@ export class World {
     const shown = [...this.notifications].reverse().find((entry) => entry.tag === step.tag);
     const delivered = { tag: step.tag, data: shown?.options.data };
     if (step.sw === "install") await worker.install();
+    else if (step.sw === "activate") await this.activate(worker);
     else if (step.sw === "push") await worker.push(expand(step.payload), false);
     else if (step.sw === "notificationclick") await worker.click(delivered, step.action ?? "");
     else if (step.sw === "notificationclose") await worker.close(delivered);
     else throw new Error(`unsupported service worker event ${step.sw}`);
+  }
+
+  private async activate(worker: ReturnType<typeof createWorker>): Promise<void> {
+    await worker.sync();
+    this.pushState.worker = "active";
+    const waiting = this.activation;
+    this.activation = [];
+    for (const resolve of waiting) resolve();
   }
 
   private lock<T>(name: string, task: () => Promise<T>): Promise<T> {

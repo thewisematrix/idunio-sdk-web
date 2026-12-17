@@ -61,7 +61,7 @@
         },
         "push": {
           "type": "object",
-          "description": "The state of the push APIs of the browser: supported, permission, request_permission_result, subscription, next_subscription."
+          "description": "The state of the push APIs of the browser: supported, permission, request_permission_result, subscription, next_subscription, and worker: installing (the service worker the page registers is not active yet: it waits for the step sw activate, and a subscribe before it fails as in a browser) or active (the default)."
         },
         "service_worker": {
           "type": "object",
@@ -149,11 +149,12 @@
           "sw": {
             "enum": [
               "install",
+              "activate",
               "push",
               "notificationclick",
               "notificationclose"
             ],
-            "description": "An event of the service worker."
+            "description": "An event of the service worker; activate makes the installing worker active."
           },
           "payload": {
             "type": "object",

@@ -30,6 +30,7 @@ export interface PushPlatform {
   inGesture(): boolean;
   isDeclarative(): boolean;
   register(path: string, scope: string | undefined): Promise<unknown>;
+  ready(registration: unknown): Promise<void>;
   getSubscription(registration: unknown): Promise<BrowserSubscription | null>;
   subscribe(registration: unknown, applicationServerKey: string): Promise<BrowserSubscription>;
   unsubscribe(subscription: BrowserSubscription): Promise<void>;

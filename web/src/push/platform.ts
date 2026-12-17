@@ -88,6 +88,20 @@ function showDialog(texts: SoftPromptTexts, onAllow: () => void, onLater: () => 
   return close;
 }
 
+function activated(registration: ServiceWorkerRegistration): Promise<void> {
+  const worker = registration.active ?? registration.waiting ?? registration.installing;
+  if (!worker || worker.state === "activated") return Promise.resolve();
+  return new Promise((resolve) => {
+    const check = (): void => {
+      if (worker.state !== "activated" && worker.state !== "redundant") return;
+      worker.removeEventListener("statechange", check);
+      resolve();
+    };
+    worker.addEventListener("statechange", check);
+    check();
+  });
+}
+
 export function createBrowserPushPlatform(): PushPlatform {
   return {
     supported: () =>
@@ -100,6 +114,7 @@ export function createBrowserPushPlatform(): PushPlatform {
     },
     isDeclarative: () => detectDeclarative(navigator.userAgent),
     register: (path, scope) => navigator.serviceWorker.register(path, { scope, updateViaCache: "none" }),
+    ready: (registration) => activated(registration as ServiceWorkerRegistration),
     getSubscription: async (registration) => {
       const native = await (registration as ServiceWorkerRegistration).pushManager.getSubscription();
       return native ? convert(native) : null;

@@ -17,6 +17,7 @@ interface Stored {
   subscription_id: string | null;
   endpoint: string | null;
   registered_permission: Permission | null;
+  retired: string[];
 }
 
 interface Decision {
@@ -24,7 +25,8 @@ interface Decision {
   at: string;
 }
 
-const EMPTY: Stored = { subscription_id: null, endpoint: null, registered_permission: null };
+const EMPTY: Stored = { subscription_id: null, endpoint: null, registered_permission: null, retired: [] };
+const RETIRED_MEMORY = 5;
 
 function iso(milliseconds: number): string {
   return new Date(milliseconds).toISOString();
@@ -35,6 +37,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
   let stored: Stored = { ...EMPTY };
   let history: Decision[] = [];
   let closePrompt: (() => void) | null = null;
+  let intent = 0;
 
   const now = (): number => internals.platform()!.now();
 
@@ -73,7 +76,23 @@ export function attachPush(client: Client, platform: PushPlatform) {
     internals.run(() => enqueueStep(name, fields, at, id));
   };
 
+  const withActiveWorker = async (mine: number, task: (registration: unknown) => Promise<void>): Promise<void> => {
+    if (mine !== intent) return;
+    const { path, scope } = internals.serviceWorker();
+    const registration = await platform.register(path, scope);
+    platform.ready(registration).then(
+      () => {
+        if (mine === intent) internals.run(() => task(registration));
+      },
+      () => undefined,
+    );
+  };
+
   const enqueueRegister = async (subscription: BrowserSubscription, key: string, replaces: string | undefined): Promise<void> => {
+    if (stored.retired.includes(subscription.endpoint)) {
+      stored = { ...stored, retired: stored.retired.filter((endpoint) => endpoint !== subscription.endpoint) };
+      await persist();
+    }
     const env = environment();
     const address: Record<string, unknown> = { endpoint: subscription.endpoint, p256dh: subscription.p256dh, auth: subscription.auth };
     if (subscription.expirationTime !== null) address.expiration_time = subscription.expirationTime;
@@ -92,17 +111,18 @@ export function attachPush(client: Client, platform: PushPlatform) {
     await internals.enqueue("push_web_subscriptions", { wire, identity: internals.snapshot() });
   };
 
-  const enqueueUnregister = async (reason: string): Promise<void> => {
-    if (!stored.subscription_id) return;
-    const wire = { subscription_id: stored.subscription_id, reason, timestamp: iso(now()), message_id: newId() };
+  const enqueueUnregisterOf = async (subscriptionId: string, reason: string): Promise<void> => {
+    const wire = { subscription_id: subscriptionId, reason, timestamp: iso(now()), message_id: newId() };
     await internals.enqueue("push_web_unsubscriptions", { wire, identity: internals.snapshot() });
   };
 
-  const ensureSubscribed = async (key: string): Promise<void> => {
-    const { path, scope } = internals.serviceWorker();
-    const registration = await platform.register(path, scope);
+  const enqueueUnregister = async (reason: string): Promise<void> => {
+    if (stored.subscription_id) await enqueueUnregisterOf(stored.subscription_id, reason);
+  };
+
+  const ensureSubscribed = async (key: string, registration: unknown): Promise<void> => {
     let subscription = await platform.getSubscription(registration);
-    let previous = stored.endpoint ?? undefined;
+    let previous = stored.endpoint ?? stored.retired[stored.retired.length - 1];
     if (subscription && subscription.applicationServerKey && subscription.applicationServerKey !== key) {
       previous = subscription.endpoint;
       await platform.unsubscribe(subscription);
@@ -132,10 +152,12 @@ export function attachPush(client: Client, platform: PushPlatform) {
     if (!store) return;
     const saved = (await store.getMeta("push")) as Stored | undefined;
     stored = { ...EMPTY, ...(saved ?? {}) };
+    if (!Array.isArray(stored.retired)) stored.retired = [];
     history = ((await store.getMeta("push_soft_prompt_history")) as Decision[] | undefined) ?? [];
     internals.setPushSubscriptionId(stored.subscription_id);
     const key = readyKey();
     if (!key) return;
+    const mine = intent;
     await store.setMeta("sw_config", { key: internals.key(), endpoint: internals.endpoint() });
     await drainWorkerQueue();
     const state = permissionState();
@@ -144,31 +166,32 @@ export function attachPush(client: Client, platform: PushPlatform) {
       if (stored.registered_permission === "granted") {
         await enqueueStep("permission_changed", { from: "granted", to: state, cause: "browser_settings" }, now(), newId());
         await enqueueUnregister("permission_revoked");
-        stored = { ...EMPTY };
+        stored = { ...EMPTY, retired: stored.retired };
         await persist();
       }
       return;
     }
-    const { path, scope } = internals.serviceWorker();
-    const registration = await platform.register(path, scope);
-    const subscription = await platform.getSubscription(registration);
-    if (!subscription) {
-      if (stored.registered_permission === "granted") await ensureSubscribed(key);
-      return;
-    }
-    if (subscription.applicationServerKey && subscription.applicationServerKey !== key) {
-      await ensureSubscribed(key);
-    } else if (stored.endpoint !== subscription.endpoint) {
-      await enqueueRegister(subscription, key, stored.endpoint ?? undefined);
-    }
+    await withActiveWorker(mine, async (registration) => {
+      const subscription = await platform.getSubscription(registration);
+      if (!subscription) {
+        if (stored.registered_permission === "granted") await ensureSubscribed(key, registration);
+        return;
+      }
+      if (subscription.applicationServerKey && subscription.applicationServerKey !== key) {
+        await ensureSubscribed(key, registration);
+      } else if (stored.endpoint !== subscription.endpoint) {
+        await enqueueRegister(subscription, key, stored.endpoint ?? undefined);
+      }
+    });
   };
 
   const reregister = async (): Promise<void> => {
     const key = readyKey();
     if (!key || !stored.endpoint || permissionState() !== "granted") return;
-    const { path, scope } = internals.serviceWorker();
-    const subscription = await platform.getSubscription(await platform.register(path, scope));
-    if (subscription) await enqueueRegister(subscription, key, undefined);
+    await withActiveWorker(intent, async (registration) => {
+      const subscription = await platform.getSubscription(registration);
+      if (subscription) await enqueueRegister(subscription, key, undefined);
+    });
   };
 
   internals.onReady(renew);
@@ -176,13 +199,21 @@ export function attachPush(client: Client, platform: PushPlatform) {
   internals.onSent(async (kind, rows: Row[], read) => {
     if (kind !== "push_web_subscriptions") return;
     const body = await read();
-    const answered = isPlainObject(body) && Array.isArray(body.subscriptions) ? body.subscriptions[0] : null;
-    const id = isPlainObject(answered) && typeof answered.subscription_id === "string" ? answered.subscription_id : null;
-    const address = rows[0]?.item.wire.address;
-    const endpoint = isPlainObject(address) && typeof address.endpoint === "string" ? address.endpoint : null;
-    if (!id || !endpoint) return;
-    stored = { subscription_id: id, endpoint, registered_permission: "granted" };
-    await persist();
+    const answers = isPlainObject(body) && Array.isArray(body.subscriptions) ? body.subscriptions : [];
+    for (const [at, row] of rows.entries()) {
+      const answered = answers[at];
+      const id = isPlainObject(answered) && typeof answered.subscription_id === "string" ? answered.subscription_id : null;
+      const address = row.item.wire.address;
+      const endpoint = isPlainObject(address) && typeof address.endpoint === "string" ? address.endpoint : null;
+      if (!id || !endpoint) continue;
+      if (stored.retired.includes(endpoint)) {
+        stored = { ...stored, retired: stored.retired.filter((retired) => retired !== endpoint) };
+        await enqueueUnregisterOf(id, "by_person");
+      } else {
+        stored = { subscription_id: id, endpoint, registered_permission: "granted", retired: stored.retired };
+      }
+      await persist();
+    }
   });
 
   const api = {
@@ -252,6 +283,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
       if (!key) return internals.error({ code: "push_not_enabled" });
       if (!platform.inGesture()) return internals.error({ code: "push_requires_gesture" });
       if (state === "denied") return internals.error({ code: "push_permission_denied" });
+      const mine = ++intent;
       let asked: Promise<Permission> | null = null;
       if (state === "default") {
         step("prompt_shown", { prompt: "browser" });
@@ -265,21 +297,28 @@ export function attachPush(client: Client, platform: PushPlatform) {
           await enqueueStep("prompt_answered", { prompt: "browser", answer }, now(), newId());
           if (result !== state) await enqueueStep("permission_changed", { from: state, to: result, cause: "prompt" }, now(), newId());
         }
-        if (result === "granted") await ensureSubscribed(key);
+        if (result === "granted") await withActiveWorker(mine, (registration) => ensureSubscribed(key, registration));
       });
     },
 
     unsubscribe(): void {
       if (!internals.accepting()) return;
+      const mine = ++intent;
       internals.run(async () => {
-        const { path, scope } = internals.serviceWorker();
-        if (permissionState() === "granted") {
-          const subscription = await platform.getSubscription(await platform.register(path, scope));
-          if (subscription) await platform.unsubscribe(subscription);
-        }
+        const unregistered = stored.subscription_id ? stored.endpoint : null;
         await enqueueUnregister("by_person");
-        stored = { ...EMPTY };
+        stored = { ...EMPTY, retired: stored.retired };
         await persist();
+        if (permissionState() !== "granted") return;
+        await withActiveWorker(mine, async (registration) => {
+          const subscription = await platform.getSubscription(registration);
+          if (!subscription) return;
+          if (subscription.endpoint !== unregistered && !stored.retired.includes(subscription.endpoint)) {
+            stored = { ...stored, retired: stored.retired.concat(subscription.endpoint).slice(-RETIRED_MEMORY) };
+            await persist();
+          }
+          await platform.unsubscribe(subscription);
+        });
       });
     },
 

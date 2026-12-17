@@ -43,11 +43,11 @@ track("Order Completed", { order_id: "A-1001", total: 59.9, currency: "USD" });
 
 Paste it in the `<head>` of every page. It loads the file of one version from the ingestion host with its `integrity`, the SHA-384 of that exact file, so the browser refuses a changed file. Every published version keeps its address and its file.
 
-The snippet below loads **1.0.1**, the newest version the ingestion host serves as a script; npm has every published version.
+The snippet below loads **1.0.2**, the newest version the ingestion host serves as a script; npm has every published version.
 
 ```html
 <script>
-  !function(w,d,v){var q=w.idunio=w.idunio||[];if(q.loaded)return;function stub(path){return function(){q.push([path].concat([].slice.call(arguments)))}}["init","track","page","identify","reset","flush","on","debug"].forEach(function(m){q[m]=stub(m)});q.tracking={set:stub("tracking.set")};q.consent={set:stub("consent.set")};q.push_={subscribe:stub("push.subscribe"),unsubscribe:stub("push.unsubscribe"),showPrompt:stub("push.showPrompt"),declinedSoftPrompt:stub("push.declinedSoftPrompt")};var s=d.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://ingest.idunio.com/sdk/web/"+v+"/idunio.min.js";s.integrity="sha384-KjzFiAqVXutp/KxWjEAZjZ1NdcgmE8V5eIKljLAiOXiT4Ffc6+gCss6u5oKOUSTt";d.head.appendChild(s)}(window,document,"1.0.1");
+  !function(w,d,v){var q=w.idunio=w.idunio||[];if(q.loaded)return;function stub(path){return function(){q.push([path].concat([].slice.call(arguments)))}}["init","track","page","identify","reset","flush","on","debug"].forEach(function(m){q[m]=stub(m)});q.tracking={set:stub("tracking.set")};q.consent={set:stub("consent.set")};q.push_={subscribe:stub("push.subscribe"),unsubscribe:stub("push.unsubscribe"),showPrompt:stub("push.showPrompt"),declinedSoftPrompt:stub("push.declinedSoftPrompt")};var s=d.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://ingest.idunio.com/sdk/web/"+v+"/idunio.min.js";s.integrity="sha384-5229ICzpibdG8PskwDv2acglfRYxeNHcRcOa0BHW25LXlMFgx8YYPEG2FnCRlNO0";d.head.appendChild(s)}(window,document,"1.0.2");
   idunio.init({ key: "idu_web_..." });
   idunio.page();
 </script>
@@ -99,8 +99,8 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 function PageViews() {
   const pathname = usePathname();
-  const search = useSearchParams();
-  usePageViews(`${pathname}?${search}`);
+  const query = useSearchParams().toString();
+  usePageViews(query ? `${pathname}?${query}` : pathname);
   return null;
 }
 
@@ -150,6 +150,8 @@ export default {
   },
 };
 ```
+
+With `output: "export"`, `headers()` does not apply: the web server that serves the exported files sends the header.
 
 ### Vite and React
 
@@ -203,15 +205,29 @@ export class IdunioService {
     if (!isPlatformBrowser(this.platformId)) return;
     const sdk = await import("@idunio/web");
     sdk.init({ key });
-    sdk.page();
+    if (this.router.navigated) sdk.page();
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => sdk.page());
   }
 }
 ```
 
-`Injectable`, `Inject` and `PLATFORM_ID` come from the main package of Angular, `isPlatformBrowser` from `@angular/common`, `NavigationEnd` and `Router` from `@angular/router`, and `filter` from `rxjs`.
+`Injectable`, `Inject` and `PLATFORM_ID` come from the main package of Angular, `isPlatformBrowser` from `@angular/common`, `NavigationEnd` and `Router` from `@angular/router`, and `filter` from `rxjs`. `router.navigated` is true when the first navigation ended before the SDK loaded; otherwise `NavigationEnd` records the first page.
 
 For web push, copy the worker with `npx idunio-web copy-sw public` and list it in the `assets` of `angular.json`: `{ "glob": "idunio-sw.js", "input": "public" }`.
+
+## Demos
+
+Every way of using it above has a demo app in the Idunio repository, and each one sends the same six events: Product Viewed, Product Added to Cart, Checkout Started, Order Completed, Search Performed and Newsletter Subscribed. Each demo sends to the test environment of Idunio with a web key of its own.
+
+| Demo | What it shows |
+| --- | --- |
+| Web, with the script tag | the six events as cards, the sign-in with a signature made by its server (`identify`), another person signing in (the automatic `reset`), `reset`, web push with the soft prompt, a test push confirmed with the authenticator code, the state of `inspect()` and a log of every call |
+| Next.js, App Router | the six events, the page views of the router and web push with the id of its subscription, with every page rendered on the server at build time |
+| Next.js, Pages Router | the six events, the page views of the router and web push with the id of its subscription, with every page rendered on the server at build time |
+| Vite and React | the six events, page views and web push with the id of its subscription |
+| Vue 3 | the six events, the page views of the router and web push with the id of its subscription |
+| Nuxt 3 | the six events, the plugin that runs in the browser only, the page views of the router and web push with the id of its subscription, with every page rendered on the server at build time |
+| Angular | the six events, the page views of the router and web push with the id of its subscription |
 
 ## Functions
 
@@ -370,7 +386,7 @@ setTimeout(() => {
 
 #### `push.subscribe()` and `push.unsubscribe()`
 
-`subscribe` works only inside a click or a key press: it asks the browser when the permission is `default`, subscribes with the public key of the tenant and registers the browser. `unsubscribe` cancels the subscription of this browser and tells Idunio. Problems are reported to `on("error")`: `push_requires_install`, `push_unsupported`, `push_not_enabled`, `push_requires_gesture`, `push_permission_denied`.
+`subscribe` works only inside a click or a key press: it asks the browser when the permission is `default`, registers the service worker and waits until it is active, subscribes with the public key of the tenant and registers the browser, all from that one click. `unsubscribe` cancels the subscription of this browser and tells Idunio. Problems are reported to `on("error")`: `push_requires_install`, `push_unsupported`, `push_not_enabled`, `push_requires_gesture`, `push_permission_denied`.
 
 ```ts
 import { subscribe } from "@idunio/web/push";
@@ -400,8 +416,25 @@ Copies the service worker of the installed package into a folder the site serves
 
 1. **Turn the channel on** for the tenant with [push_web_channel.enable](https://api.idunio.com/reference/push_web_channel/push_web_channel.enable.md) and wait until [push_web_channel.get](https://api.idunio.com/reference/push_web_channel/push_web_channel.get.md) shows `vapid_state` `ready`.
 2. **Serve the service worker from the origin of the site.** A service worker only works from the origin of the page, never from another host or a CDN of another origin. With npm, `npx idunio-web copy-sw public` copies it; with the script tag, take `dist/idunio-sw.js` of the same version from `npm pack @idunio/web@<version>`. It does not have to be at the root: pass its address as `service_worker_path` when it is not `/idunio-sw.js`. Serve it with `Content-Type: application/javascript` and `Cache-Control: no-cache` so a new version reaches people. Its scope is its folder; a wider scope needs the header `Service-Worker-Allowed` and `service_worker_scope`, and web push works with a narrow scope too.
-3. **Ask at a good moment.** `canAsk()` says when, `showPrompt(texts)` shows the texts of the site first, and its allow button calls `subscribe()`, which asks the browser. On iPhone and iPad the site must be added to the home screen first.
-4. **Check it.** [push_web_messages.send_test](https://api.idunio.com/reference/push_web_messages/push_web_messages.send_test.md) sends a test to one browser and [push_web_subscriptions.list](https://api.idunio.com/reference/push_web_subscriptions/push_web_subscriptions.list.md) lists the browsers of a profile.
+3. **Make the site installable for iPhone and iPad.** iOS and iPadOS allow web push only to a site added to the home screen, and Safari adds it as an app only when the page links a web app manifest with `display` `standalone`: the manifest is required, and without it `push.permission()` stays `requires_install` even on the home screen. Serve it from the origin of the site with `Content-Type: application/manifest+json`, link it and an `apple-touch-icon` in the `<head>` of every page, then the person opens the site from the home screen and is asked there. The minimal manifest:
+
+```json
+{
+  "name": "My shop",
+  "short_name": "My shop",
+  "start_url": "/",
+  "display": "standalone",
+  "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+}
+```
+
+```html
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+```
+
+4. **Ask at a good moment.** `canAsk()` says when, `showPrompt(texts)` shows the texts of the site first, and its allow button calls `subscribe()`, which asks the browser. On iPhone and iPad the site must be added to the home screen first.
+5. **Check it.** [push_web_messages.send_test](https://api.idunio.com/reference/push_web_messages/push_web_messages.send_test.md) sends a test to one browser and [push_web_subscriptions.list](https://api.idunio.com/reference/push_web_subscriptions/push_web_subscriptions.list.md) lists the browsers of a profile.
 
 The service worker shows each message, records `displayed`, `clicked` and `dismissed` with the token of the message and nothing else about the person, and sends each one at once, retried from its own queue. A click that opens a page adds `idu_click=<token>` to the address of the destination; a click that only focuses an open tab is counted by the service worker alone. The SDK in the page removes `idu_click` from the address bar and records the click once. It remembers the last 200 sends it showed, so a repeated send is marked `is_duplicate`.
 
@@ -605,6 +638,9 @@ Every SDK runs the same conformance cases with a fake clock and a scripted serve
 - The text of the soft prompt is always the customer's: without a title or a body the SDK refuses to show it. (`push-soft-prompt-without-text-refused`)
 - With the soft prompt every step is recorded: ours shown and accepted, the browser box shown and accepted, the permission change, then the registration. (`push-permission-funnel`)
 - Subscribe inside a click asks the browser, subscribes with userVisibleOnly and the VAPID key of the settings, and registers the address. (`push-subscribe`)
+- On the first subscribe the service worker the SDK registers is still installing and the browser refuses a subscription without an active worker: the SDK waits for the worker to be active, then subscribes and registers the address, all from the one click. (`push-subscribe-waits-for-the-active-worker`)
+- Turned off before the server answered the registration, the SDK unsubscribes the browser and unregisters the address as soon as its subscription_id arrives, so the device keeps no active subscription. (`push-unsubscribe-before-the-answer-unregisters`)
+- Turned off after the browser granted the permission but before the service worker is active, the SDK never subscribes: the later activation finds nothing to do and the device keeps no subscription. (`push-turned-off-while-the-worker-installs`)
 - Subscribe outside a user gesture is refused with an error; the browser is not asked and nothing is sent. (`push-subscribe-needs-a-click`)
 - After denied the browser does not let the page ask again; the SDK says so with an error and does not call the browser. (`push-permission-already-denied`)
 - A refusal in the browser box is recorded as declined and as a permission change; nothing is registered. (`push-permission-denied-by-person`)
