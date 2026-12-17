@@ -17,13 +17,22 @@ function registration(found: { active?: FakeWorker; waiting?: FakeWorker; instal
   return { active: found.active ?? null, waiting: found.waiting ?? null, installing: found.installing ?? null };
 }
 
-async function settled(promise: Promise<void>): Promise<boolean> {
-  let done = false;
-  void promise.then(() => {
-    done = true;
-  });
+async function outcome(promise: Promise<void>): Promise<"pending" | "active" | "failed"> {
+  let found: "pending" | "active" | "failed" = "pending";
+  void promise.then(
+    () => {
+      found = "active";
+    },
+    () => {
+      found = "failed";
+    },
+  );
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
-  return done;
+  return found;
+}
+
+async function settled(promise: Promise<void>): Promise<boolean> {
+  return (await outcome(promise)) === "active";
 }
 
 describe("the service worker the push platform waits for", () => {
@@ -52,11 +61,16 @@ describe("the service worker the push platform waits for", () => {
     expect(await settled(ready)).toBe(true);
   });
 
-  it("stops waiting when the installation fails", async () => {
+  it("fails when the installation fails", async () => {
     const worker = new FakeWorker("installing");
     const ready = createBrowserPushPlatform().ready(registration({ installing: worker }));
+    expect(await outcome(ready)).toBe("pending");
     worker.become("redundant");
-    expect(await settled(ready)).toBe(true);
+    expect(await outcome(ready)).toBe("failed");
+  });
+
+  it("fails when the registration has no worker at all", async () => {
+    expect(await outcome(createBrowserPushPlatform().ready(registration({})))).toBe("failed");
   });
 
   it("does not wait for an update while an older worker is active", async () => {

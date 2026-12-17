@@ -77,6 +77,12 @@ interface Tab {
   navigation: Array<(navigation: Navigation) => void>;
 }
 
+const BROWSER_ANSWERS: Record<string, Permission> = {
+  browser_prompt_allow: "granted",
+  browser_prompt_block: "denied",
+  browser_prompt_dismiss: "default",
+};
+
 export class World {
   readonly clock: Clock;
   readonly requests: RecordedRequest[] = [];
@@ -92,7 +98,8 @@ export class World {
   gesture = false;
   private pushState: Json;
   private softPrompt: { allow: () => void; later: () => void } | null = null;
-  private activation: Array<() => void> = [];
+  private activation: Array<{ resolve: () => void; reject: (error: Error) => void }> = [];
+  private browserPrompt: ((result: Permission) => void) | null = null;
   private readonly windows: string[];
   private readonly serviceWorker: Json;
   readonly returns: Record<string, unknown> = {};
@@ -151,6 +158,8 @@ export class World {
 
   restart(): void {
     this.clock.clearAll();
+    this.activation = [];
+    this.browserPrompt = null;
     this.tabs = new Map();
     this.stub = null;
   }
@@ -197,18 +206,32 @@ export class World {
     return {
       supported: () => state().supported === true,
       permission: () => state().permission as Permission,
-      requestPermission: async () => {
+      requestPermission: () => {
         this.pushActions.push({ action: "request_permission" });
+        if (state().browser_prompt === "waits") {
+          return new Promise<Permission>((resolve) => {
+            this.browserPrompt = (result) => {
+              state().permission = result;
+              resolve(result);
+            };
+          });
+        }
         state().permission = state().request_permission_result;
-        return state().permission as Permission;
+        return Promise.resolve(state().permission as Permission);
       },
       inGesture: () => this.gesture,
       isDeclarative: () => state().declarative === true,
       register: async () => ({}),
-      ready: () => (state().worker === "installing" ? new Promise<void>((resolve) => void this.activation.push(resolve)) : Promise.resolve()),
+      ready: () => {
+        if (state().worker === "installing") return new Promise<void>((resolve, reject) => void this.activation.push({ resolve, reject }));
+        if (state().worker === "redundant") return Promise.reject(new Error("the installation of the service worker failed"));
+        return Promise.resolve();
+      },
       getSubscription: async () => this.convert(state().subscription),
       subscribe: async (_registration, key) => {
         if (state().worker === "installing") throw new Error("Subscription failed - no active Service Worker");
+        const refused = state().subscribe_error;
+        if (refused) throw Object.assign(new Error(refused.message), { name: refused.name });
         this.pushActions.push({ action: "subscribe", user_visible_only: true, application_server_key: key });
         state().subscription = { ...state().next_subscription, application_server_key: key };
         return this.convert(state().subscription)!;
@@ -251,6 +274,7 @@ export class World {
     const delivered = { tag: step.tag, data: shown?.options.data };
     if (step.sw === "install") await worker.install();
     else if (step.sw === "activate") await this.activate(worker);
+    else if (step.sw === "redundant") this.redundant();
     else if (step.sw === "push") await worker.push(expand(step.payload), false);
     else if (step.sw === "notificationclick") await worker.click(delivered, step.action ?? "");
     else if (step.sw === "notificationclose") await worker.close(delivered);
@@ -262,7 +286,14 @@ export class World {
     this.pushState.worker = "active";
     const waiting = this.activation;
     this.activation = [];
-    for (const resolve of waiting) resolve();
+    for (const { resolve } of waiting) resolve();
+  }
+
+  private redundant(): void {
+    this.pushState.worker = "redundant";
+    const waiting = this.activation;
+    this.activation = [];
+    for (const { reject } of waiting) reject(new Error("the installation of the service worker failed"));
   }
 
   private lock<T>(name: string, task: () => Promise<T>): Promise<T> {
@@ -344,7 +375,6 @@ export class World {
   private callStub(path: string, args: Json[]): unknown {
     const stub = this.stubOf();
     const parts = path.split(".");
-    if (parts[0] === "push") parts[0] = "push_";
     let target: Json = stub;
     for (const part of parts) target = target == null ? undefined : target[part];
     return typeof target === "function" ? target(...args) : undefined;
@@ -382,6 +412,13 @@ export class World {
     }
     if (step.sw) {
       await this.serviceWorkerEvent(step);
+      return;
+    }
+    if (typeof step.ui === "string" && step.ui.startsWith("browser_prompt_")) {
+      const answer = this.browserPrompt;
+      if (!answer) throw new Error("no browser prompt is open");
+      this.browserPrompt = null;
+      answer(BROWSER_ANSWERS[step.ui]!);
       return;
     }
     if (step.ui) {

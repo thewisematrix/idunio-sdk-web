@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -15,6 +16,7 @@ import {
   ROUTES,
   SEND_ORDER,
 } from "../src/constants.js";
+import { PUSH_DEBUG_MESSAGES, SERVICE_WORKER_WAIT_MS } from "../src/push/types.js";
 import { contract } from "./support/contract.js";
 
 describe("constants of the SDK follow contract.json", () => {
@@ -64,5 +66,25 @@ describe("constants of the SDK follow contract.json", () => {
     expect(DEBUG_MESSAGES.robot).toBe(contract.debug_messages.robot);
     expect(DEBUG_MESSAGES.noIndexedDb).toBe(contract.debug_messages.no_indexeddb);
     expect(DEBUG_MESSAGES.noWindow).toBe(contract.debug_messages.no_window);
+    expect(PUSH_DEBUG_MESSAGES.asking).toBe(contract.debug_messages.push_asking);
+    expect(SERVICE_WORKER_WAIT_MS).toBe(contract.push.service_worker_wait_ms);
+    expect(PUSH_DEBUG_MESSAGES.answered("{permission}")).toBe(contract.debug_messages.push_answered);
+    expect(PUSH_DEBUG_MESSAGES.subscribed).toBe(contract.debug_messages.push_subscribed);
+    expect(PUSH_DEBUG_MESSAGES.subscribeFailed("{reason}", "{message}")).toBe(contract.debug_messages.push_subscribe_failed);
+    expect(PUSH_DEBUG_MESSAGES.unsubscribeFailed("{message}")).toBe(contract.debug_messages.push_unsubscribe_failed);
+  });
+
+  it("every error code the SDK reports is an error of the contract", () => {
+    const codes = new Set<string>();
+    for (const file of ["../src/client.ts", "../src/validate.ts", "../src/push/controller.ts"]) {
+      for (const match of readFileSync(new URL(file, import.meta.url), "utf8").matchAll(/code: "([a-z_]+)"/g)) codes.add(match[1]!);
+    }
+    expect(codes.size).toBeGreaterThan(0);
+    for (const code of codes) expect(Object.keys(contract.errors), code).toContain(code);
+  });
+
+  it("the default address of the service worker is the one of the contract", () => {
+    const path = /private swPath = "([^"]+)";/.exec(readFileSync(new URL("../src/client.ts", import.meta.url), "utf8"))?.[1];
+    expect(path).toBe(contract.service_worker.default_path);
   });
 });

@@ -1,0 +1,146 @@
+{
+  "name": "push-subscribe-failure-is-reported",
+  "design_section": "2.7",
+  "description": "When the browser refuses the subscription after the permission was granted, the SDK reports push_subscribe_failed with the reason and the text of the browser, writes it to the debug log, and the state stays not subscribed.",
+  "routes": [
+    "/v1/sdk/push-permission-steps"
+  ],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "default",
+      "request_permission_result": "granted",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      },
+      "subscribe_error": {
+        "name": "AbortError",
+        "message": "Registration failed - push service error"
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key",
+          "debug": true
+        }
+      ]
+    },
+    {
+      "call": "push.subscribe",
+      "args": [],
+      "gesture": true
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "push.state",
+      "args": [],
+      "label": "state"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "errors": [
+      {
+        "code": "push_subscribe_failed",
+        "reason": "push_service_failed",
+        "message": "AbortError: Registration failed - push service error"
+      }
+    ],
+    "debug_log": [
+      "Idunio: asking the browser for the permission of notifications.",
+      "Idunio: the browser answered granted to the permission of notifications.",
+      "Idunio: web push could not subscribe this browser (push_service_failed: AbortError: Registration failed - push service error)."
+    ],
+    "push_actions": [
+      {
+        "action": "request_permission"
+      }
+    ],
+    "requests": [
+      {
+        "at_ms": 0,
+        "method": "POST",
+        "url": "https://ingest.idunio.com/v1/sdk/push-permission-steps",
+        "headers": {
+          "X-Api-Key": "idu_web_test_key",
+          "Content-Type": "application/json"
+        },
+        "encoding": "identity",
+        "keepalive": false,
+        "body": {
+          "steps": [
+            {
+              "identifiers": {
+                "anonymous_id": "<uuidv7 as anon>"
+              },
+              "step": "prompt_shown",
+              "prompt": "browser",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            },
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "step": "prompt_answered",
+              "prompt": "browser",
+              "answer": "accepted",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            },
+            {
+              "identifiers": {
+                "anonymous_id": "<same anon>"
+              },
+              "step": "permission_changed",
+              "from": "default",
+              "to": "granted",
+              "cause": "prompt",
+              "browser": "chrome",
+              "os": "macos",
+              "timestamp": "2026-12-15T12:00:00.000Z",
+              "message_id": "<uuidv7>"
+            }
+          ]
+        }
+      }
+    ],
+    "returns": {
+      "state": {
+        "permission": "granted",
+        "is_subscribed": false
+      }
+    }
+  }
+}

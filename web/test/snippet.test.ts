@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { makeApi } from "../src/api.js";
 import { Client } from "../src/client.js";
 import { activateStub, renderSnippet, takeOverQueue } from "../src/snippet.js";
+import { contract } from "./support/contract.js";
 
 function run(code: string) {
   const scripts: Array<Record<string, unknown>> = [];
@@ -17,6 +18,11 @@ function run(code: string) {
 
 describe("the snippet", () => {
   const code = renderSnippet({ version: "1.0.0", integrity: "sha384-abc" });
+
+  it("renders the example of the contract exactly, as the generator of the docs does", () => {
+    const example = contract.snippet;
+    expect(renderSnippet({ version: example.version, integrity: example.integrity, baseUrl: example.base_url })).toBe(example.rendered);
+  });
 
   it("refuses to render without an integrity hash", () => {
     expect(() => renderSnippet({ version: "1.0.0", integrity: "" })).toThrow(/integrity/);
@@ -40,14 +46,23 @@ describe("the snippet", () => {
     for (const path of ["init", "track", "page", "identify", "reset", "flush", "on", "debug"]) expect(typeof queue[path]).toBe("function");
     expect(typeof queue.tracking.set).toBe("function");
     expect(typeof queue.consent.set).toBe("function");
-    for (const path of ["subscribe", "unsubscribe", "showPrompt", "declinedSoftPrompt"]) expect(typeof queue.push_[path]).toBe("function");
+    for (const path of ["subscribe", "unsubscribe", "showPrompt", "declinedSoftPrompt"]) {
+      expect(typeof queue.push[path]).toBe("function");
+      expect(queue.push_[path]).toBe(queue.push[path]);
+    }
     expect(queue.inspect).toBeUndefined();
-    expect(queue.push_.canAsk).toBeUndefined();
+    expect(queue.push.canAsk).toBeUndefined();
     queue.track("A", { n: 1 });
     queue.tracking.set("denied");
+    queue.push.showPrompt({ title: "T" });
+    queue.push_.subscribe();
+    expect(queue.push(["page"])).toBe(5);
     expect(Array.prototype.slice.call(queue)).toEqual([
       ["track", "A", { n: 1 }],
       ["tracking.set", "denied"],
+      ["push.showPrompt", { title: "T" }],
+      ["push.subscribe"],
+      ["page"],
     ]);
   });
 

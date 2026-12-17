@@ -1,0 +1,95 @@
+{
+  "name": "push-soft-prompt-refused-while-denied",
+  "design_section": "2.7",
+  "description": "With notifications blocked by the person, showPrompt shows no soft prompt, records no step and reports push_permission_denied, and canAsk answers false, so the page can say how to allow them again.",
+  "routes": [],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "denied",
+      "request_permission_result": "denied",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "push.showPrompt",
+      "args": [
+        {
+          "title": "Get order updates?",
+          "body": "We can tell you when your order ships.",
+          "allow_label": "Yes, tell me",
+          "later_label": "Not now"
+        }
+      ]
+    },
+    {
+      "call": "push.canAsk",
+      "args": [
+        {
+          "ask_after": {
+            "page_views": 0,
+            "seconds": 0
+          }
+        }
+      ],
+      "label": "can_ask"
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "push.state",
+      "args": [],
+      "label": "state"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "errors": [
+      {
+        "code": "push_permission_denied"
+      }
+    ],
+    "push_actions": [],
+    "requests": [],
+    "returns": {
+      "can_ask": false,
+      "state": {
+        "permission": "denied",
+        "is_asking": false
+      }
+    }
+  }
+}

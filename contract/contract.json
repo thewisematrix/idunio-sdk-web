@@ -274,7 +274,12 @@
     "origin_not_allowed": "Idunio: the origin {origin} is not allowed by this key. Add this origin to the allowed origins of the key, or use a key that allows it.",
     "robot": "Idunio: a robot was detected, so nothing is created or sent.",
     "no_indexeddb": "Idunio: IndexedDB is not available, so events are kept in memory only and are lost when the page closes.",
-    "no_window": "Idunio: init() was called outside a browser and did nothing."
+    "no_window": "Idunio: init() was called outside a browser and did nothing.",
+    "push_asking": "Idunio: asking the browser for the permission of notifications.",
+    "push_answered": "Idunio: the browser answered {permission} to the permission of notifications.",
+    "push_subscribed": "Idunio: this browser is subscribed to web push; its address goes to Idunio with the next send.",
+    "push_subscribe_failed": "Idunio: web push could not subscribe this browser ({reason}: {message}).",
+    "push_unsubscribe_failed": "Idunio: web push could not cancel the subscription of this browser ({message})."
   },
   "errors": {
     "invalid_event": {
@@ -345,6 +350,20 @@
     },
     "push_permission_denied": {
       "fields": []
+    },
+    "push_permission_pending": {
+      "fields": []
+    },
+    "push_subscribe_failed": {
+      "fields": [
+        "reason",
+        "message"
+      ],
+      "reasons": [
+        "service_worker_failed",
+        "service_worker_timeout",
+        "push_service_failed"
+      ]
     },
     "push_not_enabled": {
       "fields": []
@@ -505,7 +524,8 @@
       "wait_days_after_decline": 7,
       "max_prompts": 3
     },
-    "subscribe": "only inside a user gesture; renewal on init compares getSubscription() with the settings and sends nothing when equal",
+    "service_worker_wait_ms": 10000,
+    "subscribe": "only inside a user gesture; one question to the browser at a time, awaited without holding any other call, and a second subscribe while it is open waits for the same answer; renewal on init compares getSubscription() with the settings and sends nothing when equal, and subscribes again when the permission is granted, the person asked for push and did not turn it off, and the browser has no subscription",
     "can_ask_counts": "page_views counts every page_viewed recorded on this device, kept in the storage of the SDK across page loads, reset() and identify, like the history of the soft prompt; seconds counts from init in the current page load"
   },
   "inspect": {
@@ -536,6 +556,15 @@
       "click_behavior"
     ],
     "token_rule": "displayed and body clicks use token; a click on a button uses tokens[action_id]",
-    "interactions_sent": "at once, one request per event, retried from the service worker queue"
+    "interactions_sent": "at once, one request per event, retried from the service worker queue",
+    "lifecycle_without_network": "install and activate never wait for the network: the record of the installation and the interactions of the queue are sent beside them, so the worker is active, and a subscription can be made, as soon as the browser allows",
+    "default_path": "/idunio-sw.js"
+  },
+  "snippet": {
+    "purpose": "the script tag of the web SDK, written by renderSnippet of the web SDK and by the generator of the docs; both render this example to exactly this text",
+    "base_url": "https://ingest.idunio.com/",
+    "version": "1.2.3",
+    "integrity": "sha384-BBBB",
+    "rendered": "!function(w,d,v){var q=w.idunio=w.idunio||[];if(q.loaded)return;function stub(path){return function(){q.push([path].concat([].slice.call(arguments)))}}[\"init\",\"track\",\"page\",\"identify\",\"reset\",\"flush\",\"on\",\"debug\"].forEach(function(m){q[m]=stub(m)});q.tracking={set:stub(\"tracking.set\")};q.consent={set:stub(\"consent.set\")};q.push_=q.push=function(){return[].push.apply(q,arguments)};[\"subscribe\",\"unsubscribe\",\"showPrompt\",\"declinedSoftPrompt\"].forEach(function(m){q.push[m]=stub(\"push.\"+m)});var s=d.createElement(\"script\");s.async=true;s.crossOrigin=\"anonymous\";s.src=\"https://ingest.idunio.com/sdk/web/\"+v+\"/idunio.min.js\";s.integrity=\"sha384-BBBB\";d.head.appendChild(s)}(window,document,\"1.2.3\");"
   }
 }

@@ -43,11 +43,11 @@ track("Order Completed", { order_id: "A-1001", total: 59.9, currency: "USD" });
 
 Paste it in the `<head>` of every page. It loads the file of one version from the ingestion host with its `integrity`, the SHA-384 of that exact file, so the browser refuses a changed file. Every published version keeps its address and its file.
 
-The snippet below loads **1.0.2**, the newest version the ingestion host serves as a script; npm has every published version.
+The snippet below loads **1.0.3**, the newest version the ingestion host serves as a script; npm has every published version.
 
 ```html
 <script>
-  !function(w,d,v){var q=w.idunio=w.idunio||[];if(q.loaded)return;function stub(path){return function(){q.push([path].concat([].slice.call(arguments)))}}["init","track","page","identify","reset","flush","on","debug"].forEach(function(m){q[m]=stub(m)});q.tracking={set:stub("tracking.set")};q.consent={set:stub("consent.set")};q.push_={subscribe:stub("push.subscribe"),unsubscribe:stub("push.unsubscribe"),showPrompt:stub("push.showPrompt"),declinedSoftPrompt:stub("push.declinedSoftPrompt")};var s=d.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://ingest.idunio.com/sdk/web/"+v+"/idunio.min.js";s.integrity="sha384-5229ICzpibdG8PskwDv2acglfRYxeNHcRcOa0BHW25LXlMFgx8YYPEG2FnCRlNO0";d.head.appendChild(s)}(window,document,"1.0.2");
+  !function(w,d,v){var q=w.idunio=w.idunio||[];if(q.loaded)return;function stub(path){return function(){q.push([path].concat([].slice.call(arguments)))}}["init","track","page","identify","reset","flush","on","debug"].forEach(function(m){q[m]=stub(m)});q.tracking={set:stub("tracking.set")};q.consent={set:stub("consent.set")};q.push_=q.push=function(){return[].push.apply(q,arguments)};["subscribe","unsubscribe","showPrompt","declinedSoftPrompt"].forEach(function(m){q.push[m]=stub("push."+m)});var s=d.createElement("script");s.async=true;s.crossOrigin="anonymous";s.src="https://ingest.idunio.com/sdk/web/"+v+"/idunio.min.js";s.integrity="sha384-ju4ay8VadtIttsAwTGEMN1VY2z6Pz7weJXy/Z6gM/H7DhDlc/qQN7NRxhlgi0Udw";d.head.appendChild(s)}(window,document,"1.0.3");
   idunio.init({ key: "idu_web_..." });
   idunio.page();
 </script>
@@ -55,7 +55,7 @@ The snippet below loads **1.0.2**, the newest version the ingestion host serves 
 
 The hash of every version is in `dist/idunio.min.js.integrity` of the npm package of that version: `npm pack @idunio/web@<version>` downloads it. To load another version, change both the version at the end of the snippet and the `integrity`.
 
-Calls made before the file loads wait in a queue and run in order once it loads, so nothing is lost: `init`, `track`, `page`, `identify`, `reset`, `flush`, `on`, `debug`, `tracking.set`, `consent.set`, `push.subscribe`, `push.unsubscribe`, `push.showPrompt`, `push.declinedSoftPrompt`. Push calls before the load go through `idunio.push_` (for example `idunio.push_.showPrompt(...)`), because `idunio.push` is the method of that queue until the file loads; after the load, `idunio.push` is the push API. Functions that answer a value (`inspect()`, `tracking.get()`, `consent.get()`, `push.isSupported()`, `push.permission()`, `push.canAsk()`, `push.state()`) and `off()` exist only after the load: use them inside `idunio.on("ready", ...)`, which runs once the file has loaded.
+Calls made before the file loads wait in a queue and run in order once it loads, so nothing is lost: `init`, `track`, `page`, `identify`, `reset`, `flush`, `on`, `debug`, `tracking.set`, `consent.set`, `push.subscribe`, `push.unsubscribe`, `push.showPrompt`, `push.declinedSoftPrompt`. Push calls work before the load too, with the same names (for example `idunio.push.showPrompt(...)`); `idunio.push_` is the same queue under its former name, kept for pages that use it. Functions that answer a value (`inspect()`, `tracking.get()`, `consent.get()`, `push.isSupported()`, `push.permission()`, `push.canAsk()`, `push.state()`) and `off()` exist only after the load: use them inside `idunio.on("ready", ...)`, which runs once the file has loaded.
 
 With a Content Security Policy, allow the ingestion host: `script-src https://ingest.idunio.com`, `connect-src https://ingest.idunio.com`, and `worker-src 'self'` for the service worker of web push.
 
@@ -323,7 +323,7 @@ consent.set("push_web", "granted");
 
 ### `on(event, callback)` and `off(event, callback)`
 
-`on("error", callback)` receives `{ code, field?, reason?, origin?, request_id? }` for every problem the SDK finds; the codes are under Errors. `on("ready", callback)` runs once the script tag file has loaded. `off` removes a callback given to `on`. A callback that throws never stops the SDK.
+`on("error", callback)` receives `{ code, field?, reason?, origin?, request_id?, message? }` for every problem the SDK finds; the codes are under Errors. `on("ready", callback)` runs once the script tag file has loaded. `off` removes a callback given to `on`. A callback that throws never stops the SDK.
 
 ```ts
 on("error", (error) => console.warn("idunio", error.code, error.field ?? ""));
@@ -367,7 +367,7 @@ True only when it is a good moment to ask: tracking is granted, web push is on f
 
 #### `push.showPrompt(texts)` and `push.declinedSoftPrompt()`
 
-Shows a dialog of the SDK with the texts of the site, before the box of the browser. The SDK has no text of its own: `title`, `body`, `allow_label` and `later_label` are all required, and a missing one is refused as `invalid_option`. The allow button calls `subscribe`; the other button records the refusal. Call `declinedSoftPrompt()` when the site shows a prompt of its own and the person refuses it. `canAsk()` answers false until the SDK has started, a moment after `init`, so ask it later, for example once the seconds of `ask_after` have passed, as below. The soft prompt needs no click; only `subscribe` does, and the allow button is that click.
+Shows a dialog of the SDK with the texts of the site, before the box of the browser. It shows nothing, and reports `push_permission_denied`, when the person blocked notifications, and nothing, reporting `push_permission_pending`, while the browser is still asking. The SDK has no text of its own: `title`, `body`, `allow_label` and `later_label` are all required, and a missing one is refused as `invalid_option`. The allow button calls `subscribe`; the other button records the refusal. Call `declinedSoftPrompt()` when the site shows a prompt of its own and the person refuses it. `canAsk()` answers false until the SDK has started, a moment after `init`, so ask it later, for example once the seconds of `ask_after` have passed, as below. The soft prompt needs no click; only `subscribe` does, and the allow button is that click.
 
 ```ts
 import { canAsk, showPrompt } from "@idunio/web/push";
@@ -386,7 +386,7 @@ setTimeout(() => {
 
 #### `push.subscribe()` and `push.unsubscribe()`
 
-`subscribe` works only inside a click or a key press: it asks the browser when the permission is `default`, registers the service worker and waits until it is active, subscribes with the public key of the tenant and registers the browser, all from that one click. `unsubscribe` cancels the subscription of this browser and tells Idunio. Problems are reported to `on("error")`: `push_requires_install`, `push_unsupported`, `push_not_enabled`, `push_requires_gesture`, `push_permission_denied`.
+`subscribe` works only inside a click or a key press: it asks the browser when the permission is `default`, registers the service worker and waits until it is active (at most 10000 ms, then `push_subscribe_failed` with `service_worker_timeout`), subscribes with the public key of the tenant and registers the browser, all from that one click. While the browser asks, every other call of the SDK goes on, and a second `subscribe` asks nothing more: it waits for the same answer. `unsubscribe` cancels the subscription of this browser and tells Idunio. Problems are reported to `on("error")`: `push_requires_install`, `push_unsupported`, `push_not_enabled`, `push_requires_gesture`, `push_permission_denied`, and `push_subscribe_failed` when the browser could not be subscribed after the permission was granted.
 
 ```ts
 import { subscribe } from "@idunio/web/push";
@@ -396,7 +396,7 @@ allowButton.addEventListener("click", () => subscribe());
 
 #### `push.state()`
 
-Answers `{ permission, is_subscribed, subscription_id }` of this browser.
+Answers `{ permission, is_subscribed, subscription_id, is_asking }` of this browser. `is_asking` is `true` while the permission prompt of the browser is open and not answered yet: the person may have closed its bubble without answering, so a page can say so instead of offering the same question again.
 
 ### React: `@idunio/web/react`
 
@@ -467,10 +467,12 @@ No function of the SDK throws. Every problem goes to the callbacks of `on("error
 | `push_requires_gesture` | - | `push.subscribe` was called outside a click or a key press. The browser is not asked. | Call it from the handler of a click, or let `showPrompt` call it. |
 | `push_requires_install` | - | On iPhone or iPad the site is open in a browser tab; push works only after the person adds it to the home screen. | Ask the person to add the site to the home screen (a manifest with `display: standalone`), then ask again from there. |
 | `push_unsupported` | - | The browser has no service worker, `PushManager` or `Notification`. | Nothing to do on this browser; `push.isSupported()` is false. |
-| `push_permission_denied` | - | The person blocked notifications for the site; the browser does not let the page ask again. | Only the person can allow them again in the settings of the browser. |
+| `push_permission_denied` | - | The person blocked notifications for the site; the browser does not let the page ask again. `subscribe` asks nothing and `showPrompt` shows nothing. | Only the person can allow them again in the settings of the browser: tell them so, and stop offering push while `push.permission()` is `denied`. |
+| `push_permission_pending` | - | `showPrompt` was called while the permission prompt of the browser is still open (`push.state().is_asking`), often because the person closed its bubble without answering. No second soft prompt is shown. | Tell the person the browser is waiting for their answer, next to the address bar. |
+| `push_subscribe_failed` | `reason`, `message` | The permission is granted but this browser could not be subscribed. `reason` says where: `service_worker_failed` (the service worker file could not be registered or its installation failed), `service_worker_timeout` (it did not become active in time) or `push_service_failed` (the browser or its push service refused the subscription); `message` is the text of the browser. | Check that the service worker is served from the origin of the page (`npx idunio-web copy-sw public`), then call `subscribe` again from a click; the next page load tries again by itself. |
 | `push_not_enabled` | - | Web push is off for the tenant, or its key pair is not ready yet: the settings have no public VAPID key. | Turn it on with `push_web_channel.enable` and wait for `vapid_state` `ready`. |
 
-Reasons of `invalid_event`: `required`, `too_short`, `too_long`, `control_characters`, `reserved_prefix`, `invalid_format`, `too_many`, `too_large`, `too_deep`, `invalid_timestamp`. Reasons of `invalid_identifier`: `required`, `too_long`, `too_many`, `invalid_format`.
+Reasons of `invalid_event`: `required`, `too_short`, `too_long`, `control_characters`, `reserved_prefix`, `invalid_format`, `too_many`, `too_large`, `too_deep`, `invalid_timestamp`. Reasons of `invalid_identifier`: `required`, `too_long`, `too_many`, `invalid_format`. Reasons of `push_subscribe_failed`: `service_worker_failed`, `service_worker_timeout`, `push_service_failed`.
 
 ### Debug messages
 
@@ -480,6 +482,11 @@ With `debug: true` the SDK writes these to the console:
 - `Idunio: IndexedDB is not available, so events are kept in memory only and are lost when the page closes.`
 - `Idunio: init() was called outside a browser and did nothing.`
 - `Idunio: the origin {origin} is not allowed by this key. Add this origin to the allowed origins of the key, or use a key that allows it.`
+- `Idunio: the browser answered {permission} to the permission of notifications.`
+- `Idunio: asking the browser for the permission of notifications.`
+- `Idunio: web push could not subscribe this browser ({reason}: {message}).`
+- `Idunio: this browser is subscribed to web push; its address goes to Idunio with the next send.`
+- `Idunio: web push could not cancel the subscription of this browser ({message}).`
 - `Idunio: a robot was detected, so nothing is created or sent.`
 
 ## Limits
@@ -636,9 +643,16 @@ Every SDK runs the same conformance cases with a fake clock and a scripted serve
 - After the maximum number of prompts (3 by default) canAsk stays false, even after the wait. (`push-can-ask-max-prompts`)
 - The page views canAsk counts are kept on the device across page loads, so a site whose every page is a full load reaches the default of 2; the seconds count from init in each load, and reset keeps the count, like the history of the prompt. (`push-can-ask-page-views-survive-restart`)
 - The text of the soft prompt is always the customer's: without a title or a body the SDK refuses to show it. (`push-soft-prompt-without-text-refused`)
+- With notifications blocked by the person, showPrompt shows no soft prompt, records no step and reports push_permission_denied, and canAsk answers false, so the page can say how to allow them again. (`push-soft-prompt-refused-while-denied`)
+- While the permission prompt of the browser is open, a second showPrompt shows no soft prompt and records no step, reports push_permission_pending, and canAsk answers false; push.state() says is_asking. (`push-soft-prompt-refused-while-the-browser-asks`)
 - With the soft prompt every step is recorded: ours shown and accepted, the browser box shown and accepted, the permission change, then the registration. (`push-permission-funnel`)
 - Subscribe inside a click asks the browser, subscribes with userVisibleOnly and the VAPID key of the settings, and registers the address. (`push-subscribe`)
+- While the permission prompt of the browser waits for the person, the rest of the SDK goes on: a track is sent, a second subscribe asks nothing more and reuses the same question, and the answer subscribes once. (`push-browser-prompt-open-holds-nothing`)
+- Turned off while the permission prompt of the browser is open, the SDK does not wait for the answer to turn off, and a later allow records the answer without subscribing. (`push-turned-off-while-the-browser-asks`)
 - On the first subscribe the service worker the SDK registers is still installing and the browser refuses a subscription without an active worker: the SDK waits for the worker to be active, then subscribes and registers the address, all from the one click. (`push-subscribe-waits-for-the-active-worker`)
+- When the browser refuses the subscription after the permission was granted, the SDK reports push_subscribe_failed with the reason and the text of the browser, writes it to the debug log, and the state stays not subscribed. (`push-subscribe-failure-is-reported`)
+- When the service worker the SDK registered fails its installation, the SDK does not subscribe and reports push_subscribe_failed with the reason service_worker_failed. (`push-service-worker-installation-fails`)
+- When the service worker is still not active 10 seconds after it was registered, the SDK stops waiting, reports push_subscribe_failed with the reason service_worker_timeout, and a later activation subscribes nothing on this page. (`push-service-worker-not-active-in-time`)
 - Turned off before the server answered the registration, the SDK unsubscribes the browser and unregisters the address as soon as its subscription_id arrives, so the device keeps no active subscription. (`push-unsubscribe-before-the-answer-unregisters`)
 - Turned off after the browser granted the permission but before the service worker is active, the SDK never subscribes: the later activation finds nothing to do and the device keeps no subscription. (`push-turned-off-while-the-worker-installs`)
 - Subscribe outside a user gesture is refused with an error; the browser is not asked and nothing is sent. (`push-subscribe-needs-a-click`)
@@ -647,6 +661,9 @@ Every SDK runs the same conformance cases with a fake clock and a scripted serve
 - When the browser box is closed without an answer the result is dismissed and the permission does not change. (`push-prompt-dismissed`)
 - A permission taken away in the browser settings is noticed on the next visit: a permission change with cause browser_settings and an unregister with reason permission_revoked. (`push-permission-revoked`)
 - On every init with permission granted an equal subscription sends nothing and touches nothing. (`push-renewal-sends-nothing-when-unchanged`)
+- A subscription that failed after the permission was granted is tried again on the next page load: with the permission still granted and no subscription in the browser, init subscribes and registers the address without a new click. (`push-renewal-subscribes-again-after-a-failure`)
+- A browser where the soft prompt was accepted and the permission granted but no subscription was ever registered, as the first click of versions before this one left it, is subscribed by init. (`push-renewal-recovers-an-accepted-prompt-without-subscription`)
+- A browser where the person turned push off keeps it off: with the permission still granted, init subscribes nothing. (`push-renewal-keeps-push-turned-off`)
 - When the key of the existing subscription is not the key of the settings the SDK cancels and subscribes again without asking the person, and registers with replaces. (`push-vapid-key-changed-resubscribes`)
 - Reset registers the same subscription again for the new anonymous id. (`push-reset-registers-again`)
 

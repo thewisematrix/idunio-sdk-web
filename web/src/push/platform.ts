@@ -90,12 +90,14 @@ function showDialog(texts: SoftPromptTexts, onAllow: () => void, onLater: () => 
 
 function activated(registration: ServiceWorkerRegistration): Promise<void> {
   const worker = registration.active ?? registration.waiting ?? registration.installing;
-  if (!worker || worker.state === "activated") return Promise.resolve();
-  return new Promise((resolve) => {
+  if (!worker) return Promise.reject(new Error("the registration has no service worker"));
+  if (worker.state === "activated") return Promise.resolve();
+  return new Promise((resolve, reject) => {
     const check = (): void => {
       if (worker.state !== "activated" && worker.state !== "redundant") return;
       worker.removeEventListener("statechange", check);
-      resolve();
+      if (worker.state === "activated") resolve();
+      else reject(new Error("the installation of the service worker failed"));
     };
     worker.addEventListener("statechange", check);
     check();

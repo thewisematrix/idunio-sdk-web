@@ -1,6 +1,6 @@
 {
   "name": "@idunio/web",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "The Idunio web SDK: track events, identify people, keep consent per channel and, with the push subpath, web push, with no runtime dependency.",
   "keywords": [
     "idunio",

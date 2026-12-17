@@ -4,6 +4,8 @@ import { isPlainObject } from "../validate.js";
 import {
   CAN_ASK_DEFAULTS,
   DAY_MS,
+  PUSH_DEBUG_MESSAGES,
+  SERVICE_WORKER_WAIT_MS,
   type BrowserSubscription,
   type CanAskOptions,
   type Permission,
@@ -18,6 +20,7 @@ interface Stored {
   endpoint: string | null;
   registered_permission: Permission | null;
   retired: string[];
+  wanted: boolean;
 }
 
 interface Decision {
@@ -25,8 +28,10 @@ interface Decision {
   at: string;
 }
 
-const EMPTY: Stored = { subscription_id: null, endpoint: null, registered_permission: null, retired: [] };
+const EMPTY: Stored = { subscription_id: null, endpoint: null, registered_permission: null, retired: [], wanted: false };
 const RETIRED_MEMORY = 5;
+
+type Purpose = "subscribe" | "renew" | "unsubscribe";
 
 function iso(milliseconds: number): string {
   return new Date(milliseconds).toISOString();
@@ -38,6 +43,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
   let history: Decision[] = [];
   let closePrompt: (() => void) | null = null;
   let intent = 0;
+  let asking: Promise<Permission> | null = null;
 
   const now = (): number => internals.platform()!.now();
 
@@ -76,16 +82,81 @@ export function attachPush(client: Client, platform: PushPlatform) {
     internals.run(() => enqueueStep(name, fields, at, id));
   };
 
-  const withActiveWorker = async (mine: number, task: (registration: unknown) => Promise<void>): Promise<void> => {
+  const describe = (error: unknown): string => {
+    if (error instanceof Error) return error.name && error.name !== "Error" ? `${error.name}: ${error.message}` : error.message;
+    return String(error);
+  };
+
+  const failed = (purpose: Purpose, reason: string, error: unknown): void => {
+    const message = describe(error);
+    if (purpose === "unsubscribe") {
+      internals.log(PUSH_DEBUG_MESSAGES.unsubscribeFailed(message));
+      return;
+    }
+    internals.error({ code: "push_subscribe_failed", reason, message });
+    internals.log(PUSH_DEBUG_MESSAGES.subscribeFailed(reason, message));
+  };
+
+  const withActiveWorker = async (mine: number, purpose: Purpose, task: (registration: unknown) => Promise<void>): Promise<void> => {
     if (mine !== intent) return;
     const { path, scope } = internals.serviceWorker();
-    const registration = await platform.register(path, scope);
-    platform.ready(registration).then(
+    let registration: unknown;
+    try {
+      registration = await platform.register(path, scope);
+    } catch (error) {
+      failed(purpose, "service_worker_failed", error);
+      return;
+    }
+    let timedOut = false;
+    const active = new Promise<void>((resolve, reject) => {
+      const timers = internals.platform()!;
+      const timer = timers.setTimer(() => {
+        timedOut = true;
+        reject(new Error(`the service worker was not active after ${SERVICE_WORKER_WAIT_MS} ms`));
+      }, SERVICE_WORKER_WAIT_MS);
+      platform.ready(registration).then(
+        () => {
+          timers.clearTimer(timer);
+          resolve();
+        },
+        (error: unknown) => {
+          timers.clearTimer(timer);
+          reject(error);
+        },
+      );
+    });
+    active.then(
       () => {
-        if (mine === intent) internals.run(() => task(registration));
+        if (mine !== intent) return;
+        internals.run(async () => {
+          try {
+            await task(registration);
+          } catch (error) {
+            failed(purpose, "push_service_failed", error);
+          }
+        });
       },
-      () => undefined,
+      (error: unknown) => {
+        if (mine === intent) failed(purpose, timedOut ? "service_worker_timeout" : "service_worker_failed", error);
+      },
     );
+  };
+
+  const answerOf = (result: Permission): string => (result === "granted" ? "accepted" : result === "denied" ? "declined" : "dismissed");
+
+  const askBrowser = (from: Permission): Promise<Permission> => {
+    if (asking) return asking;
+    step("prompt_shown", { prompt: "browser" });
+    internals.log(PUSH_DEBUG_MESSAGES.asking);
+    const pending = platform.requestPermission().catch((): Permission => "default");
+    asking = pending;
+    void pending.then((result) => {
+      asking = null;
+      internals.log(PUSH_DEBUG_MESSAGES.answered(result));
+      step("prompt_answered", { prompt: "browser", answer: answerOf(result) });
+      if (result !== from) step("permission_changed", { from, to: result, cause: "prompt" });
+    });
+    return pending;
   };
 
   const enqueueRegister = async (subscription: BrowserSubscription, key: string, replaces: string | undefined): Promise<void> => {
@@ -130,6 +201,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
     }
     if (!subscription) subscription = await platform.subscribe(registration, key);
     await enqueueRegister(subscription, key, previous && previous !== subscription.endpoint ? previous : undefined);
+    internals.log(PUSH_DEBUG_MESSAGES.subscribed);
   };
 
   const readyKey = (): string | null => {
@@ -154,6 +226,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
     stored = { ...EMPTY, ...(saved ?? {}) };
     if (!Array.isArray(stored.retired)) stored.retired = [];
     history = ((await store.getMeta("push_soft_prompt_history")) as Decision[] | undefined) ?? [];
+    if (saved === undefined && history[history.length - 1]?.answer === "accepted") stored.wanted = true;
     internals.setPushSubscriptionId(stored.subscription_id);
     const key = readyKey();
     if (!key) return;
@@ -171,10 +244,10 @@ export function attachPush(client: Client, platform: PushPlatform) {
       }
       return;
     }
-    await withActiveWorker(mine, async (registration) => {
+    await withActiveWorker(mine, "renew", async (registration) => {
       const subscription = await platform.getSubscription(registration);
       if (!subscription) {
-        if (stored.registered_permission === "granted") await ensureSubscribed(key, registration);
+        if (stored.registered_permission === "granted" || stored.wanted) await ensureSubscribed(key, registration);
         return;
       }
       if (subscription.applicationServerKey && subscription.applicationServerKey !== key) {
@@ -188,7 +261,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
   const reregister = async (): Promise<void> => {
     const key = readyKey();
     if (!key || !stored.endpoint || permissionState() !== "granted") return;
-    await withActiveWorker(intent, async (registration) => {
+    await withActiveWorker(intent, "renew", async (registration) => {
       const subscription = await platform.getSubscription(registration);
       if (subscription) await enqueueRegister(subscription, key, undefined);
     });
@@ -210,7 +283,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
         stored = { ...stored, retired: stored.retired.filter((retired) => retired !== endpoint) };
         await enqueueUnregisterOf(id, "by_person");
       } else {
-        stored = { subscription_id: id, endpoint, registered_permission: "granted", retired: stored.retired };
+        stored = { ...stored, subscription_id: id, endpoint, registered_permission: "granted" };
       }
       await persist();
     }
@@ -227,7 +300,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
     },
 
     canAsk(options?: CanAskOptions): boolean {
-      if (!internals.accepting() || !readyKey() || permissionState() !== "default") return false;
+      if (!internals.accepting() || !readyKey() || permissionState() !== "default" || asking) return false;
       const wantedViews = options?.ask_after?.page_views ?? CAN_ASK_DEFAULTS.pageViews;
       const wantedSeconds = options?.ask_after?.seconds ?? CAN_ASK_DEFAULTS.seconds;
       if (internals.pageViews() < wantedViews || internals.secondsSinceInit() < wantedSeconds) return false;
@@ -247,6 +320,9 @@ export function attachPush(client: Client, platform: PushPlatform) {
           return;
         }
       }
+      const state = permissionState();
+      if (state === "denied") return internals.error({ code: "push_permission_denied" });
+      if (asking) return internals.error({ code: "push_permission_pending" });
       step("prompt_shown", { prompt: "soft" });
       closePrompt?.();
       closePrompt = platform.showSoftPrompt(
@@ -284,20 +360,16 @@ export function attachPush(client: Client, platform: PushPlatform) {
       if (!platform.inGesture()) return internals.error({ code: "push_requires_gesture" });
       if (state === "denied") return internals.error({ code: "push_permission_denied" });
       const mine = ++intent;
-      let asked: Promise<Permission> | null = null;
-      if (state === "default") {
-        step("prompt_shown", { prompt: "browser" });
-        asked = platform.requestPermission().catch((): Permission => "default");
-      }
-      internals.run(async () => {
-        let result: Permission = state;
-        if (asked) {
-          result = await asked;
-          const answer = result === "granted" ? "accepted" : result === "denied" ? "declined" : "dismissed";
-          await enqueueStep("prompt_answered", { prompt: "browser", answer }, now(), newId());
-          if (result !== state) await enqueueStep("permission_changed", { from: state, to: result, cause: "prompt" }, now(), newId());
-        }
-        if (result === "granted") await withActiveWorker(mine, (registration) => ensureSubscribed(key, registration));
+      const subscribeNow = (): void =>
+        internals.run(async () => {
+          if (mine !== intent) return;
+          stored = { ...stored, wanted: true };
+          await persist();
+          await withActiveWorker(mine, "subscribe", (registration) => ensureSubscribed(key, registration));
+        });
+      if (state === "granted") return subscribeNow();
+      void askBrowser(state).then((result) => {
+        if (result === "granted") subscribeNow();
       });
     },
 
@@ -310,7 +382,7 @@ export function attachPush(client: Client, platform: PushPlatform) {
         stored = { ...EMPTY, retired: stored.retired };
         await persist();
         if (permissionState() !== "granted") return;
-        await withActiveWorker(mine, async (registration) => {
+        await withActiveWorker(mine, "unsubscribe", async (registration) => {
           const subscription = await platform.getSubscription(registration);
           if (!subscription) return;
           if (subscription.endpoint !== unregistered && !stored.retired.includes(subscription.endpoint)) {
@@ -323,7 +395,12 @@ export function attachPush(client: Client, platform: PushPlatform) {
     },
 
     state(): PushState {
-      return { permission: permissionState(), is_subscribed: stored.endpoint !== null, subscription_id: stored.subscription_id };
+      return {
+        permission: permissionState(),
+        is_subscribed: stored.endpoint !== null,
+        subscription_id: stored.subscription_id,
+        is_asking: asking !== null,
+      };
     },
   };
 

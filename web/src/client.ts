@@ -30,6 +30,7 @@ import type {
   Navigation,
   Platform,
   Row,
+  SdkError,
   SettingsBody,
   Signatures,
   Store,
@@ -47,7 +48,6 @@ import {
   checkName,
   checkProperties,
   isPlainObject,
-  type Problem,
 } from "./validate.js";
 
 type Listener = (payload: unknown) => void;
@@ -360,7 +360,7 @@ export class Client {
       platform: () => this.platform,
       settings: () => this.settings,
       emit: (event: string, payload: unknown) => this.emit(event, payload),
-      error: (problem: Problem) => this.error(problem),
+      error: (problem: SdkError) => this.error(problem),
       log: (message: string) => this.log(message),
       snapshot: () => this.snapshot(),
       enqueue: (kind: Kind, item: StoredItem) => this.enqueue(kind, item),
@@ -402,7 +402,7 @@ export class Client {
     if (this.debugOn) this.platform?.log(message);
   }
 
-  private error(problem: Problem): void {
+  private error(problem: SdkError): void {
     this.emit("error", problem);
   }
 

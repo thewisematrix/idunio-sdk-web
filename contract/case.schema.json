@@ -61,7 +61,7 @@
         },
         "push": {
           "type": "object",
-          "description": "The state of the push APIs of the browser: supported, permission, request_permission_result, subscription, next_subscription, and worker: installing (the service worker the page registers is not active yet: it waits for the step sw activate, and a subscribe before it fails as in a browser) or active (the default)."
+          "description": "The state of the push APIs of the browser: supported, permission, request_permission_result, subscription, next_subscription, subscribe_error: {name, message} (pushManager.subscribe rejects with that error, as when the push service of the browser refuses), browser_prompt: waits (the permission prompt of the browser stays open until a ui step browser_prompt_allow, browser_prompt_block or browser_prompt_dismiss answers it; otherwise it answers request_permission_result at once), and worker: installing (the service worker the page registers is not active yet: it waits for the step sw activate, and a subscribe before it fails as in a browser), redundant (its installation failed) or active (the default)."
         },
         "service_worker": {
           "type": "object",
@@ -142,19 +142,23 @@
           "ui": {
             "enum": [
               "soft_prompt_allow",
-              "soft_prompt_later"
+              "soft_prompt_later",
+              "browser_prompt_allow",
+              "browser_prompt_block",
+              "browser_prompt_dismiss"
             ],
-            "description": "A click on a button of our soft prompt."
+            "description": "A click on a button of our soft prompt, or the answer of the person to the permission prompt of the browser when setup.push.browser_prompt is waits."
           },
           "sw": {
             "enum": [
               "install",
               "activate",
+              "redundant",
               "push",
               "notificationclick",
               "notificationclose"
             ],
-            "description": "An event of the service worker; activate makes the installing worker active."
+            "description": "An event of the service worker; activate makes the installing worker active, redundant makes its installation fail."
           },
           "payload": {
             "type": "object",

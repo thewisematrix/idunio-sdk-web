@@ -18,6 +18,6 @@ describe("importing the package", () => {
     expect(push.canAsk()).toBe(false);
     expect(() => push.subscribe()).not.toThrow();
     expect(() => push.unsubscribe()).not.toThrow();
-    expect(push.state()).toEqual({ permission: "unsupported", is_subscribed: false, subscription_id: null });
+    expect(push.state()).toEqual({ permission: "unsupported", is_subscribed: false, subscription_id: null, is_asking: false });
   });
 });

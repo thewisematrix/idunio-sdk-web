@@ -1,0 +1,79 @@
+{
+  "name": "push-renewal-keeps-push-turned-off",
+  "design_section": "2.7",
+  "description": "A browser where the person turned push off keeps it off: with the permission still granted, init subscribes nothing.",
+  "routes": [],
+  "setup": {
+    "settings": {
+      "settings_version": "7f3a0002",
+      "anonymous_identity_type": "anonymous_id",
+      "endpoints": [
+        "https://ingest.idunio.com"
+      ],
+      "channels": {
+        "push_web": {
+          "is_enabled": true,
+          "vapid_public_key": "BOrVapidPublicKeyOfTheTenantAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "consent_default": "granted"
+        }
+      }
+    },
+    "push": {
+      "supported": true,
+      "permission": "granted",
+      "request_permission_result": "granted",
+      "subscription": null,
+      "next_subscription": {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/endpoint-one",
+        "keys": {
+          "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+          "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+        },
+        "expirationTime": null
+      }
+    },
+    "storage": {
+      "push_soft_prompt_history": [
+        {
+          "answer": "accepted",
+          "at": "2026-12-15T11:00:00.000Z"
+        }
+      ],
+      "push": {
+        "subscription_id": null,
+        "endpoint": null,
+        "registered_permission": null
+      }
+    }
+  },
+  "steps": [
+    {
+      "call": "init",
+      "args": [
+        {
+          "key": "idu_web_test_key"
+        }
+      ]
+    },
+    {
+      "call": "flush",
+      "args": []
+    },
+    {
+      "call": "push.state",
+      "args": [],
+      "label": "state"
+    }
+  ],
+  "server": {},
+  "expect": {
+    "push_actions": [],
+    "requests": [],
+    "returns": {
+      "state": {
+        "permission": "granted",
+        "is_subscribed": false
+      }
+    }
+  }
+}

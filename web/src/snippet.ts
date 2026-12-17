@@ -9,6 +9,7 @@ export interface SnippetOptions {
 }
 
 const STUBBED = ["init", "track", "page", "identify", "reset", "flush", "on", "debug"];
+const STUBBED_PUSH = ["subscribe", "unsubscribe", "showPrompt", "declinedSoftPrompt"];
 
 const INTEGRITY = /^sha(256|384|512)-[A-Za-z0-9+/]+=*$/;
 
@@ -18,12 +19,14 @@ export function renderSnippet(options: SnippetOptions): string {
   }
   const base = (options.baseUrl ?? DEFAULT_ENDPOINT).replace(/\/+$/, "");
   const names = STUBBED.map((name) => `"${name}"`).join(",");
+  const pushNames = STUBBED_PUSH.map((name) => `"${name}"`).join(",");
   return [
     "!function(w,d,v){var q=w.idunio=w.idunio||[];if(q.loaded)return;",
     'function stub(path){return function(){q.push([path].concat([].slice.call(arguments)))}}',
     `[${names}].forEach(function(m){q[m]=stub(m)});`,
     'q.tracking={set:stub("tracking.set")};q.consent={set:stub("consent.set")};',
-    'q.push_={subscribe:stub("push.subscribe"),unsubscribe:stub("push.unsubscribe"),showPrompt:stub("push.showPrompt"),declinedSoftPrompt:stub("push.declinedSoftPrompt")};',
+    "q.push_=q.push=function(){return[].push.apply(q,arguments)};",
+    `[${pushNames}].forEach(function(m){q.push[m]=stub("push."+m)});`,
     'var s=d.createElement("script");s.async=true;s.crossOrigin="anonymous";',
     `s.src="${base}/sdk/web/"+v+"/idunio.min.js";`,
     `s.integrity="${options.integrity}";d.head.appendChild(s)}(window,document,"${options.version}");`,

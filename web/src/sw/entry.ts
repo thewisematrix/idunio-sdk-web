@@ -67,13 +67,14 @@ const worker = createWorker({
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 });
 
-scope.addEventListener("install", (event) => {
+scope.addEventListener("install", () => {
   void scope.skipWaiting();
-  event.waitUntil(worker.install());
+  void worker.install().catch(() => undefined);
 });
 
 scope.addEventListener("activate", (event) => {
-  event.waitUntil(scope.clients.claim().then(() => worker.sync()));
+  event.waitUntil(scope.clients.claim());
+  void worker.sync().catch(() => undefined);
 });
 
 scope.addEventListener("push", (event) => {

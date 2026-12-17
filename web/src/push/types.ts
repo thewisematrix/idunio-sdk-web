@@ -41,7 +41,18 @@ export interface PushState {
   permission: PermissionState;
   is_subscribed: boolean;
   subscription_id: string | null;
+  is_asking: boolean;
 }
+
+export const PUSH_DEBUG_MESSAGES = {
+  asking: "Idunio: asking the browser for the permission of notifications.",
+  answered: (permission: string) => `Idunio: the browser answered ${permission} to the permission of notifications.`,
+  subscribed: "Idunio: this browser is subscribed to web push; its address goes to Idunio with the next send.",
+  subscribeFailed: (reason: string, message: string) => `Idunio: web push could not subscribe this browser (${reason}: ${message}).`,
+  unsubscribeFailed: (message: string) => `Idunio: web push could not cancel the subscription of this browser (${message}).`,
+} as const;
+
+export const SERVICE_WORKER_WAIT_MS = 10_000;
 
 export const CAN_ASK_DEFAULTS = { pageViews: 2, seconds: 20, waitDays: 7, maxPrompts: 3 } as const;
 export const DAY_MS = 24 * 60 * 60 * 1000;
